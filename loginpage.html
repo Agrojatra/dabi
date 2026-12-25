@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In / Sign Up</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #000000;
+            --text-main: #ffffff;
+            --text-muted: #888888;
+            --input-border: #ffffff;
+            --link-color: #00bcd4;
+            --google-btn-bg: #1f1f1f;
+            --google-btn-hover: #2a2a2a;
+            --next-btn-bg: #ffffff;
+            --next-btn-text: #000000;
+            --transition: all 0.3s ease;
+            --label-transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), color 0.22s ease;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Telegraf', 'Inter', sans-serif; }
+        html { scrollbar-width: none; -ms-overflow-style: none; }
+        html::-webkit-scrollbar { display: none; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        body::-webkit-scrollbar { display: none; }
+        .mobile-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 20vh;
+            background-image: url('bg.png');
+            background-size: cover; background-position: center; z-index: -1;
+            -webkit-mask-image: linear-gradient(to bottom, black 100%, transparent 0%);
+            mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+        }
+        .mobile-logo-wrapper {
+            position: absolute; top: 20vh; left: 0; width: 100%;
+            display: flex; justify-content: center; align-items: center; z-index: 10;
+        }
+        .main-container {
+            flex: 1; padding: 24px; padding-top: 30vh; padding-bottom: 120px;
+            display: flex; flex-direction: column; overflow-y: auto;
+            scrollbar-width: none; -ms-overflow-style: none;
+        }
+        .main-container::-webkit-scrollbar { display: none; }
+        .desktop-logo { display: none; }
+        .logo-placeholder { display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .mobile-logo-wrapper .logo-placeholder { margin-top: -60px; }
+        .logo-placeholder img { height: 60px; width: auto; object-fit: contain; }
+        h1 { font-size: 25px; font-weight: 700; margin-bottom: 22px; }
+        .input-group { position: relative; margin-bottom: 22px; }
+        .input-group input {
+            width: 100%; background: transparent; border: none;
+            border-bottom: 1px solid var(--input-border);
+            color: var(--text-main); font-size: 13.5px;
+            padding: 16px 0 8px; outline: none;
+            transition: border-color 0.3s ease;
+        }
+        .input-group input:focus { border-bottom-color: var(--link-color); }
+        .input-group label {
+            position: absolute; top: 16px; left: 0; color: var(--text-muted);
+            font-size: 13.5px; line-height: 1; white-space: nowrap;
+            pointer-events: none; transform-origin: left top;
+            transition: var(--label-transition); will-change: transform;
+        }
+        .input-group input:focus ~ label,
+        .input-group input:not(:placeholder-shown) ~ label {
+            transform: translateY(-16px) scale(0.78);
+            color: var(--text-main);
+        }
+        .input-group input:focus ~ label { color: var(--link-color); }
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus,
+        input:-webkit-autofill:active {
+            -webkit-box-shadow: 0 0 0 30px black inset !important;
+            -webkit-text-fill-color: white !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+        .toggle-text { font-size: 13px; color: var(--text-muted); margin-bottom: 30px; }
+        .toggle-text a { color: var(--link-color); text-decoration: none; transition: var(--transition); }
+        .toggle-text a:hover { text-decoration: underline; }
+        .forgot-link {
+            display: block; text-align: right; font-size: 12px;
+            color: var(--text-muted); text-decoration: none;
+            margin-top: -14px; margin-bottom: 20px; transition: color .2s;
+        }
+        .forgot-link:hover { color: var(--text-main); }
+        .error-msg {
+            display: none;
+            background: rgba(255,69,58,0.10);
+            border: 1px solid rgba(255,69,58,0.35);
+            color: #ff5b52;
+            padding: 11px 14px;
+            border-radius: 12px;
+            font-size: 12.5px;
+            margin-bottom: 18px;
+            line-height: 1.5;
+            animation: shake .35s ease;
+        }
+        .error-msg.show { display: block; }
+        .error-msg.success {
+            background: rgba(48,209,88,0.10);
+            border-color: rgba(48,209,88,0.35);
+            color: #30d158;
+        }
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+        .separator {
+            display: flex; align-items: center; text-align: center;
+            color: var(--text-muted); margin-bottom: 30px;
+        }
+        .separator::before, .separator::after {
+            content: ''; flex: 1; border-bottom: 1px solid var(--text-muted);
+        }
+        .separator span { padding: 0 15px; font-size: 0.9rem; }
+        .google-btn {
+            width: 100%; background-color: var(--google-btn-bg);
+            color: var(--text-main); border: none; padding: 8px;
+            border-radius: 30px; font-size: 13.5px; font-weight: 500;
+            display: flex; align-items: center; justify-content: center;
+            gap: 10px; cursor: pointer; transition: var(--transition);
+        }
+        .google-btn:hover { background-color: var(--google-btn-hover); }
+        .google-btn:disabled { opacity: .5; cursor: not-allowed; }
+        .bottom-action {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            padding: 2px 24px 15px 24px;
+            background-color: var(--bg-color); z-index: 20;
+        }
+        .next-btn {
+            width: 100%; background-color: var(--next-btn-bg);
+            color: var(--next-btn-text); border: none; padding: 10px;
+            border-radius: 30px; font-size: 15px; font-weight: 600;
+            cursor: pointer; transition: var(--transition);
+        }
+        .next-btn:hover { opacity: 0.9; transform: scale(0.98); }
+        .next-btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+        @media (min-width: 768px) {
+            body {
+                background-image: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45)), linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent 75%), url('bg.png');
+                background-size: cover; background-position: center;
+                background-attachment: fixed;
+                display: flex; align-items: center; justify-content: center;
+                overflow: hidden;
+            }
+            .mobile-bg, .mobile-logo-wrapper { display: none; }
+            .main-container {
+                background-color: var(--bg-color);
+                width: 100%; max-width: 480px;
+                padding: 40px 50px; border-radius: 0px;
+                max-height: 90vh; overflow-y: auto;
+                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+                display: flex; flex-direction: column;
+            }
+            .desktop-logo {
+                display: flex; justify-content: center;
+                align-items: center; margin-bottom: 30px;
+            }
+            .desktop-logo .logo-placeholder { margin-top: 0; }
+            .bottom-action {
+                position: static; padding: 0;
+                margin-top: auto; padding-top: 20px;
+                background-color: transparent;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="mobile-bg"></div>
+
+    <div class="mobile-logo-wrapper">
+        <div class="logo-placeholder">
+            <img src="loginimg.png" alt="Logo">
+        </div>
+    </div>
+
+    <div class="main-container">
+
+        <div class="desktop-logo">
+            <div class="logo-placeholder">
+                <img src="loginimg.png" alt="Logo">
+            </div>
+        </div>
+
+        <h1 id="form-title">Sign in</h1>
+
+        <div class="error-msg" id="errorBox"></div>
+
+        <form id="auth-form" onsubmit="event.preventDefault();">
+            <div class="input-group" id="name-group" style="display: none;">
+                <input type="text" id="name" placeholder=" " autocomplete="name">
+                <label for="name">Full Name</label>
+            </div>
+
+            <div class="input-group">
+                <input type="email" id="email" placeholder=" " autocomplete="email">
+                <label for="email">Email</label>
+            </div>
+
+            <div class="input-group">
+                <input type="password" id="password" placeholder=" " autocomplete="current-password">
+                <label for="password">Password</label>
+            </div>
+        </form>
+
+        <a href="#" id="forgotLink" class="forgot-link">Forgot password?</a>
+
+        <p class="toggle-text" id="toggle-text">
+            No account? <a href="#" id="toggle-link">Create one</a>
+        </p>
+
+        <div class="separator">
+            <span>or</span>
+        </div>
+
+        <button type="button" class="google-btn" id="googleBtn">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="20px" height="20px">
+                <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
+                <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
+                <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"/>
+                <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"/>
+            </svg>
+            Continue with Google
+        </button>
+
+        <div class="bottom-action">
+            <button type="submit" form="auth-form" class="next-btn" id="submit-btn">Sign in</button>
+        </div>
+
+    </div>
+
+    <script>
+    /* =========================================================
+       🔥 FIREBASE CONFIG — এখানে আপনার নিজের config বসান
+       ========================================================= */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyD1KvKBdfqyE-U8VP2QPwHSKFdgaDuiEXA",
+  authDomain: "agrojatra-main.firebaseapp.com",
+  projectId: "agrojatra-main",
+  storageBucket: "agrojatra-main.firebasestorage.app",
+  messagingSenderId: "914050846282",
+  appId: "1:914050846282:web:be8600a5ab0463be4e20b3"
+};
+
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const auth = firebase.auth();
+    const googleProvider = new firebase.auth.GoogleAuthProvider();
+
+    /* ?redirect=... অথবা ডিফল্ট piti3.html */
+    const params = new URLSearchParams(location.search);
+    const redirectTo = params.get('redirect') || 'piti3.html';
+
+    /* আগেই লগইন করা থাকলে সরাসরি redirect */
+    auth.onAuthStateChanged(user => {
+        if (user) window.location.replace(redirectTo);
+    });
+
+    const formTitle   = document.getElementById('form-title');
+    const nameGroup   = document.getElementById('name-group');
+    const toggleText  = document.getElementById('toggle-text');
+    const submitBtn   = document.getElementById('submit-btn');
+    const errorBox    = document.getElementById('errorBox');
+    const googleBtn   = document.getElementById('googleBtn');
+    let isSignup = false;
+
+    function showError(msg, isSuccess) {
+        errorBox.textContent = msg;
+        errorBox.classList.toggle('success', !!isSuccess);
+        errorBox.classList.add('show');
+    }
+    function clearError() {
+        errorBox.classList.remove('show', 'success');
+        errorBox.textContent = '';
+    }
+
+    function toggleForm(e) {
+        if (e) e.preventDefault();
+        isSignup = !isSignup;
+        clearError();
+        if (isSignup) {
+            formTitle.textContent = 'Sign up';
+            nameGroup.style.display = 'block';
+            toggleText.innerHTML = 'Already have an account? <a href="#" id="toggle-link">Sign in</a>';
+            submitBtn.textContent = 'Create account';
+        } else {
+            formTitle.textContent = 'Sign in';
+            nameGroup.style.display = 'none';
+            toggleText.innerHTML = 'No account? <a href="#" id="toggle-link">Create one</a>';
+            submitBtn.textContent = 'Sign in';
+        }
+        document.getElementById('toggle-link').addEventListener('click', toggleForm);
+    }
+    document.getElementById('toggle-link').addEventListener('click', toggleForm);
+
+    /* =================== Email/Password =================== */
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearError();
+
+        const email    = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const name     = document.getElementById('name').value.trim();
+
+        if (!email || !password) return showError('Email এবং password দুটোই লাগবে।');
+        if (isSignup && !name)   return showError('আপনার পুরো নাম লিখুন।');
+        if (isSignup && password.length < 6)
+            return showError('Password কমপক্ষে ৬ অক্ষরের হতে হবে।');
+
+        submitBtn.disabled = true;
+        const original = submitBtn.textContent;
+        submitBtn.textContent = 'Please wait…';
+
+        try {
+            if (isSignup) {
+                const cred = await auth.createUserWithEmailAndPassword(email, password);
+                if (name && cred.user) {
+                    try { await cred.user.updateProfile({ displayName: name }); } catch(_) {}
+                }
+                try {
+                    localStorage.setItem('dabi_profile_v3', JSON.stringify({ name, email }));
+                } catch(_) {}
+            } else {
+                await auth.signInWithEmailAndPassword(email, password);
+            }
+        } catch (err) {
+            showError(friendlyError(err));
+            submitBtn.disabled = false;
+            submitBtn.textContent = original;
+        }
+    });
+
+    /* =================== Google =================== */
+    googleBtn.addEventListener('click', async () => {
+        clearError();
+        googleBtn.disabled = true;
+        try {
+            const result = await auth.signInWithPopup(googleProvider);
+            const user = result.user;
+            try {
+                const cur = JSON.parse(localStorage.getItem('dabi_profile_v3') || '{}');
+                if (!cur.name)  cur.name  = user.displayName || '';
+                if (!cur.email) cur.email = user.email || '';
+                localStorage.setItem('dabi_profile_v3', JSON.stringify(cur));
+            } catch(_) {}
+        } catch (err) {
+            showError(friendlyError(err));
+            googleBtn.disabled = false;
+        }
+    });
+
+    /* =================== Forgot password =================== */
+    document.getElementById('forgotLink').addEventListener('click', async (e) => {
+        e.preventDefault();
+        clearError();
+        const email = document.getElementById('email').value.trim();
+        if (!email) return showError('Password reset করতে আগে Email লিখুন।');
+        try {
+            await auth.sendPasswordResetEmail(email);
+            showError('Password reset link আপনার Email-এ পাঠানো হয়েছে।', true);
+        } catch (err) {
+            showError(friendlyError(err));
+        }
+    });
+
+    /* =================== Error mapping =================== */
+    function friendlyError(err) {
+        const code = (err && err.code) || '';
+        const map = {
+            'auth/invalid-email':            'Email address টি সঠিক নয়।',
+            'auth/user-disabled':            'এই account টি disable করা হয়েছে।',
+            'auth/user-not-found':           'এই email দিয়ে কোনো account পাওয়া যায়নি।',
+            'auth/wrong-password':           'Password ভুল। আবার চেষ্টা করুন।',
+            'auth/invalid-credential':       'Email অথবা password ভুল।',
+            'auth/invalid-login-credentials':'Email অথবা password ভুল।',
+            'auth/email-already-in-use':     'এই email দিয়ে আগেই account খোলা আছে। Sign in করুন।',
+            'auth/weak-password':            'Password খুব দুর্বল। কমপক্ষে ৬ অক্ষর ব্যবহার করুন।',
+            'auth/popup-closed-by-user':     'Sign-in popup বন্ধ হয়ে গেছে।',
+            'auth/popup-blocked':            'Popup block হয়েছে। Browser-এ popup allow করুন।',
+            'auth/cancelled-popup-request':  'Sign-in বাতিল হয়েছে।',
+            'auth/network-request-failed':   'Network সমস্যা। Internet connection চেক করুন।',
+            'auth/too-many-requests':        'অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।'
+        };
+        return map[code] || (err && err.message) || 'কিছু ভুল হয়েছে। আবার চেষ্টা করুন।';
+    }
+    </script>
+</body>
+</html>
