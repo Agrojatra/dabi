@@ -1,0 +1,2760 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>DABI — গণস্বাক্ষর প্ল্যাটফর্ম</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Noto+Serif+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<style>
+/* =========================================
+   DABI v4.6 (Floating Pill Header)
+   ========================================= */
+:root{
+  --bg:#131313; --bg-2:#0E0E10; --card:#121214; --card-hover:#17171A;
+  --border:#1E1E22; --border-2:#2A2A2E; --text:#F5F5F7; --text-2:#86868B;
+  --text-3:#727272; --accent:#FFFFFF; --accent-2:#6D5BFF;
+  --success:#30D158; --danger:#FF453A; --warn:#FFD60A;
+  --radius:20px; --radius-lg:28px; --max:1200px;
+  --font-bn:'Noto Serif Bengali', serif; --font-en:'Bricolage Grotesque', sans-serif;
+}
+[data-theme="light"]{
+  --bg:#FBFBFD; --bg-2:#F2F2F4; --card:#FFFFFF; --card-hover:#F7F7F9;
+  --border:#E6E6E9; --border-2:#D2D2D7; --text:#1D1D1F;
+  --text-2:#6E6E73; --text-3:#A1A1A6; --accent:#1D1D1F;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+body{
+  position:relative; background:var(--bg); color:var(--text);
+  font-family:var(--font-en), var(--font-bn), system-ui, sans-serif;
+  -webkit-font-smoothing:antialiased; letter-spacing:-0.011em;
+  overflow-x:hidden; transition:background .3s ease, color .3s ease;
+  padding-top: 100px; /* Space for the floating nav */
+}
+.bn-run{font-family:var(--font-bn) !important; font-weight:600 !important; letter-spacing:0.01em}
+.en-run{font-family:var(--font-en) !important; font-weight:500}
+.auto-mixed{font-family:var(--font-en), var(--font-bn), sans-serif; word-break:break-word}
+.icon{width:16px;height:16px;stroke:var(--text);fill:none;stroke-width:1.6}
+.back svg{stroke:var(--text)}
+.upload-icon svg{stroke:var(--text)}
+.btn-primary{background:var(--text);color:var(--bg)}
+.nav-cta{background:var(--text);color:var(--bg)}
+.chip.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+.progress-fill{background:var(--text)}
+.top-glow{
+  position:absolute; top:0; left:0; right:0; height:900px; pointer-events:none; z-index:-1;
+  background:
+    radial-gradient(600px 400px at 20% -10%,rgba(153, 0, 255, 0.28) 0%, transparent 100%),
+    radial-gradient(800px 500px at 80% -20%,rgba(0, 162, 255, 0.21) 0%, transparent 100%),
+    radial-gradient(500px 300px at 50% 0%, rgba(255,255,255,0.06) 0%, transparent 80%);
+  transition:opacity .3s;
+}
+[data-theme="light"] .top-glow{opacity:.5}
+.top-glow::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg, rgba(7,7,8,0) 60%, var(--bg) 100%)}
+[data-theme="light"] .top-glow::after{background:linear-gradient(180deg, rgba(251,251,253,0) 60%, var(--bg) 100%)}
+
+/* ---------- Netflix-style Floating Pill Header ---------- */
+.nav-wrapper {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60%;
+  max-width: 1100px;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.floating-nav {
+  background: rgba(0, 0, 0, 0.733);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 0px solid rgba(255, 255, 255, 0.08);
+  border-radius: 50px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45),
+              inset 0 0px 0px rgba(255, 255, 255, 0.16),
+              inset 0 0px 0px rgba(255, 255, 255, 0.16);
+  pointer-events: auto;
+  transition: background .3s, border-color .3s, box-shadow .3s;
+}
+[data-theme="light"] .floating-nav {
+  background: rgba(255, 255, 255, 0.85);
+  border: 0px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1),
+              inset 0px 0px rgba(255, 255, 255, 0.9),
+              inset 0 0px 0px rgba(0, 0, 0, 0.08);
+}
+.nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 16px;
+}
+.logo { display: flex; align-items: center; cursor: pointer; user-select: none; flex-shrink: 0; padding-left: 8px;}
+.logo-img { height: 28px; width: auto; max-width: 120px; display: block; object-fit: contain;  }
+[data-theme="light"] .logo-img { filter: invert(1) brightness(0.15); }
+
+/* Center Links */
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  justify-content: center;
+}
+.nav-links a {
+  color: var(--text-2);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 8px 16px;
+  border-radius: 40px;
+  cursor: pointer;
+  transition: .2s;
+  white-space: nowrap;
+}
+.nav-links a:hover, .nav-links a.active {
+  color: var(--text);
+  background: rgba(255,255,255,0.08);
+}
+[data-theme="light"] .nav-links a:hover, [data-theme="light"] .nav-links a.active {
+  background: rgba(0,0,0,0.06);
+}
+
+/* Right Actions */
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.nav-user-wrap, .nav-more-wrap { position: relative; }
+
+.nav-user-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 40px;
+  border: 0; background: transparent; color: var(--text);
+  font-family: inherit; font-size: 13.5px; font-weight: 600;
+  cursor: pointer; transition: .2s; white-space: nowrap;
+  border: 1px solid gray;
+}
+.nav-user-btn:hover { background: rgba(255,255,255,0.08);  }
+[data-theme="light"] .nav-user-btn:hover { background: rgba(0,0,0,0.06); }
+.nav-user-svg { width: 18px; height: 18px; }
+.nav-user-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background:  #0145ff;
+  color: #fff; display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; letter-spacing: 0;
+}
+.nav-user-btn.logged-in { padding: 4px 8px; }
+
+.nav-cta {
+  border: 0; padding: 7px 20px; border-radius: 40px;
+  background: var(--text); color: var(--bg);
+  font-size: 13.5px; font-weight: 700; cursor: pointer;
+  transition: .2s; white-space: nowrap; font-family: inherit;
+}
+
+
+/* Dropdowns */
+.nav-user-menu, .nav-more-menu {
+  position: absolute; top: calc(100% + 12px); right: 0;
+  background: var(--card); border: 1px solid var(--border-2);
+  border-radius: 16px; padding: 6px; min-width: 180px;
+  box-shadow: 0 12px 48px rgba(0,0,0,0.55);
+  opacity: 0; pointer-events: none; transform: translateY(-6px);
+  transition: opacity .2s, transform .2s; z-index: 300;
+}
+[data-theme="light"] .nav-user-menu, [data-theme="light"] .nav-more-menu {
+  box-shadow: 0 12px 48px rgba(0,0,0,0.15);
+}
+.nav-user-menu.open, .nav-more-menu.open {
+  opacity: 1; pointer-events: auto; transform: translateY(0);
+}
+.nav-user-menu a, .nav-more-menu a {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: 8px;
+  color: var(--text); text-decoration: none;
+  font-size: 13.5px; font-weight: 500; cursor: pointer;
+  transition: .15s;
+}
+.nav-user-menu a:hover, .nav-more-menu a:hover { background: var(--card-hover); }
+.nav-user-menu a svg, .nav-more-menu a svg { flex-shrink: 0; opacity: .85; }
+
+.dots-btn {
+  display: none;
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 0; background: transparent; color: var(--text);
+  cursor: pointer; padding: 0; place-items: center;
+  transition: .2s;
+}
+.dots-btn:hover { background: rgba(255,255,255,0.08); }
+.dots-btn svg { width: 20px; height: 20px; }
+
+/* Mobile sheet */
+.menu-backdrop, .mobile-sheet { display:none; }
+
+.container{max-width:var(--max);margin:0 auto;padding:0 24px}
+.hero{padding:60px 0 48px}
+.hero-logo{
+  display: block; height: clamp(78px, 13vw, 100px); width: auto;
+  max-width: 100%; object-fit: contain; margin: 0 0 26px 0;
+  transition: filter .3s ease; animation: heroLogoIn .7s cubic-bezier(.2,.9,.3,1);
+}
+[data-theme="light"] .hero-logo{filter: invert(1) brightness(0.15);}
+@keyframes heroLogoIn{ from{ opacity: 0; transform: translateY(-8px) scale(.96); } to  { opacity: 1; transform: translateY(0)  scale(1); } }
+.hero h1{font-size:clamp(32px,6vw,60px);line-height:0.95;letter-spacing:-0.04em;font-weight:700;max-width:820px}
+.hero h1 .dim{color:var(--text-2);font-weight:500}
+.hero p{margin-top:20px;color:var(--text-2);font-size:17px;line-height:1.6;max-width:580px;font-weight:400}
+.search-wrap{margin-top:28px;display:flex;gap:10px;max-width:580px;align-items:stretch}
+.search-box{
+  flex:1;background:var(--card);border:1px solid var(--border);border-radius:15px;
+  display:flex;align-items:center;padding:0 14px;gap:10px;transition:.2s;position:relative;min-width:0;
+}
+.search-box:focus-within{border-color:var(--border-2);background:var(--card-hover)}
+.search-box input{flex:1;background:transparent;border:0;color:var(--text);padding:14px 0;font-size:14px;outline:none;font-family:inherit;min-width:0}
+.search-clear{
+  width:22px;height:22px;border-radius:50%;border:0;background:var(--border-2);color:var(--text);
+  display:none;place-items:center;cursor:pointer;font-size:12px;line-height:1;flex-shrink:0;
+}
+.search-clear.show{display:grid}
+.search-kbd{font-size:10px;padding:2px 6px;border-radius:6px;border:1px solid var(--border-2);color:var(--text-3);font-family:var(--font-en);flex-shrink:0}
+.create-sign-btn{
+  width:52px; min-width:52px; border-radius:15px; background:var(--text); color:var(--bg);
+  border:0; display:grid; place-items:center; cursor:pointer; transition:.2s; flex-shrink:0; padding:0;
+}
+.create-sign-btn:hover{transform:scale(1.04)}
+.create-sign-btn:active{transform:scale(.97)}
+.create-sign-btn svg{width:22px; height:22px; stroke:var(--bg); stroke-width:2.2; fill:none; stroke-linecap:round; stroke-linejoin:round}
+.stats{border-top:1px solid var(--border);border-bottom:1px solid var(--border);display:flex;margin-top:48px}
+.stat{flex:1;padding:18px 0;display:flex;gap:12px;align-items:baseline;justify-content:center;border-right:1px solid var(--border)}
+.stat:last-child{border-right:0}
+.stat b{font-size:20px;font-weight:700}
+.stat span{font-size:11px;color:var(--text-2);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.filters-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:22px 0 0;flex-wrap:wrap;min-width:0}
+.filters{
+  display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; overflow-y:hidden;
+  -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; scrollbar-width:none;
+  flex:1; min-width:0; max-width:100%;
+}
+.filters::-webkit-scrollbar{display:none;height:0}
+.chip{
+  flex:0 0 auto; white-space:nowrap;padding:6px 18px;border-radius:22px;font-size:12.5px;font-weight:500;
+  border:1px solid var(--border);background:var(--card);color:var(--text-2);cursor:pointer;transition:.2s;
+}
+.chip.active{color:var(--bg);border-color:var(--text)}
+.chip:hover{border-color:var(--border-2)}
+.select{
+  background:var(--card);border:1px solid var(--border);border-radius:22px;padding:9px 14px;
+  color:var(--text-2);font-size:12.5px;font-family:inherit;outline:none;cursor:pointer;transition:.2s;
+}
+.select:hover{border-color:var(--border-2);color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;padding-bottom:24px}
+.card{
+  grid-column:span 4; background:var(--bg); border:0 solid var(--border); border-radius:24px;
+  overflow:hidden; cursor:pointer;
+  transition:transform .25s ease, background .25s ease, box-shadow .25s ease;
+  display:flex; flex-direction:column; position:relative; padding:8px;
+}
+[data-theme="light"] .card{box-shadow:0 2px 18px rgba(0,0,0,0.05);}
+.card:hover{transform:translateY(-4px); background:var(--card-hover); box-shadow:0 8px 28px rgba(0,0,0,0.32);}
+[data-theme="light"] .card:hover{box-shadow:0 8px 28px rgba(0,0,0,0.10);}
+.card-img{height:190px; background:#1a1a1e; position:relative; overflow:hidden; border-radius:16px; border:1px solid var(--border);}
+.card-img img{width:100%;height:100%;object-fit:cover;opacity:.94; transition:transform .45s ease; display:block;}
+.card:hover .card-img img{transform:scale(1.04)}
+.card-img::after{content:''; position:absolute;inset:0; background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,0.68)); pointer-events:none;}
+.card-img-bottom{
+  position:absolute; left:50%; bottom:12px; transform:translateX(-50%);
+  display:flex; align-items:center; gap:8px; z-index:2; max-width:calc(100% - 24px);
+}
+.card-cat{
+  font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+  background:rgba(0,0,0,0.6); backdrop-filter:blur(10px); color:#fff;
+  padding:5px 25px; border-radius:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.card-won{
+  position:absolute;top:12px;right:12px;z-index:2;font-size:10px;font-weight:700;letter-spacing:.06em;
+  background:var(--success);color:#000;padding:5px 12px;border-radius:20px;
+  box-shadow:0 4px 14px rgba(48,209,88,0.35);
+}
+.card-save{
+  width:32px;height:32px;border-radius:50%;flex-shrink:0;
+  background:rgba(0,0,0,0.55);backdrop-filter:blur(10px);border:0 solid rgba(255,255,255,0.18);
+  display:grid;place-items:center;cursor:pointer;transition:.2s;
+}
+.card-save:hover{background:rgba(0,0,0,0.8);transform:scale(1.08)}
+.card-save svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:1.8}
+.card-save.active svg{fill:#fff}
+.card-body{padding:14px 8px 10px;flex:1;display:flex;flex-direction:column}
+.card-title{font-size:15.5px;line-height:1.35;font-weight:600;letter-spacing:-0.02em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:42px}
+.card-desc{margin-top:6px;font-size:12px;color:var(--text-2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:1}
+.card-meta{margin-top:12px;display:flex;align-items:center;justify-content:space-between}
+.progress{height:3px;background:var(--border);border-radius:10px;overflow:hidden;margin-top:14px;position:relative}
+.progress-fill{height:100%;border-radius:10px;transition:.6s;width:0}
+.meta-left{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-2);min-width:0}
+.avatar{width:20px;height:20px;border-radius:50%;background:var(--border-2);display:grid;place-items:center;font-size:9px;font-weight:700;color:var(--text-2);flex-shrink:0}
+.meta-right{font-size:11px;color:var(--text-2);white-space:nowrap}
+.meta-right b{color:var(--text);font-weight:600}
+.load-more-wrap{display:flex;justify-content:center;padding:8px 0 64px}
+.btn-ghost{
+  background:var(--card);border:1px solid var(--border);color:var(--text-2);
+  padding:11px 26px;border-radius:26px;font-size:13px;font-weight:600;cursor:pointer;
+  transition:.2s;font-family:inherit;
+}
+.btn-ghost:hover{background:var(--card-hover);border-color:var(--border-2);color:var(--text)}
+.empty-state{grid-column:1/-1;text-align:center;padding:64px 20px;color:var(--text-2);}
+.empty-state .big{font-size:44px;margin-bottom:14px;opacity:.5}
+.empty-state h3{font-size:17px;color:var(--text);margin-bottom:6px;font-weight:600}
+.empty-state p{font-size:13.5px;line-height:1.6}
+.page{display:none;animation:fade .35s ease}
+.page.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)}}
+.back{display:inline-flex;align-items:center;gap:8px;color:var(--text-2);font-size:12.5px;cursor:pointer;padding:24px 0 10px;transition:.2s}
+.back:hover{color:var(--text)}
+.detail-layout{
+  display:grid; grid-template-columns:1fr 360px;
+  grid-template-areas: "main sign" "disc sign" "rel  sign";
+  gap:0 32px; padding:12px 0 80px;
+}
+.detail-main{grid-area:main; min-width:0}
+.detail-sign-col{grid-area:sign; min-width:0}
+.detail-disc-section{grid-area:disc; min-width:0}
+.detail-rel-section{grid-area:rel; min-width:0}
+.detail-title{font-size:clamp(28px,4vw,44px);line-height:1.08;letter-spacing:-0.03em;font-weight:700}
+.detail-meta{display:flex;gap:10px;align-items:center;margin:16px 0 22px;color:var(--text-2);font-size:12.5px;flex-wrap:wrap}
+.dot{width:3px;height:3px;background:var(--text-3);border-radius:50%;flex-shrink:0}
+.detail-img{border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border);aspect-ratio:16/9;background:var(--card);cursor:zoom-in;position:relative}
+.detail-img img{width:100%;height:100%;object-fit:cover;transition:.4s}
+.detail-img:hover img{transform:scale(1.01)}
+.detail-content{margin-top:28px;font-size:15.5px;line-height:1.85;color:var(--text-2)}
+.detail-content p{margin-bottom:16px}
+.detail-content h3{font-size:18px;color:var(--text);margin:28px 0 12px}
+.sign-card{
+  position:sticky; top:100px; background:var(--card); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:20px; overflow:hidden;
+}
+.sign-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.sign-count b{font-size:28px;letter-spacing:-0.03em;line-height:1}
+.sign-count span{display:block;font-size:11px;color:var(--text-2);margin-top:2px;letter-spacing:.04em}
+.goal{font-size:11px;color:var(--text-2);text-align:right}
+.goal b{color:var(--text)}
+.sign-form{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.input{
+  background:var(--bg-2);border:1px solid var(--border);border-radius:15px;padding:15px 14px;
+  color:var(--text);font-size:13.5px;outline:none;width:100%;font-family:inherit;transition:.2s;
+}
+.input:focus{border-color:var(--text-3);background:var(--card-hover)}
+.input::placeholder{color:var(--text-3)}
+.btn-primary{
+  border:0;border-radius:35px;padding:13px;font-size:13.5px;font-weight:600;cursor:pointer;
+  transition:.2s;margin-top:4px;font-family:inherit;
+}
+.btn-primary:hover{transform:scale(1.01)}
+.btn-primary:active{transform:scale(.99)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.signers{margin-top:20px;border-top:1px solid var(--border);padding-top:16px}
+.signers h4{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);margin-bottom:12px}
+.signer{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+[data-theme="light"] .signer{border-bottom-color:rgba(0,0,0,0.05)}
+.signer:last-child{border:0}
+.signer-name{font-size:12.5px;font-weight:500}
+.signer-time{font-size:11px;color:var(--text-2)}
+.share-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.icon-btn{
+  width:32px;height:32px;border-radius:30px;border:1px solid var(--border);background:var(--card);
+  display:grid;place-items:center;cursor:pointer;transition:.2s;color:var(--text-2);
+}
+.icon-btn:hover{background:var(--card-hover);border-color:var(--border-2);color:var(--text);transform:translateY(-1px)}
+.icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}
+.icon-btn.wide{width:auto;padding:0 14px;gap:7px;font-size:12.5px;font-weight:600;display:inline-flex;font-family:inherit}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:24px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  background:transparent;border:0;color:var(--text-2);font-family:inherit;font-size:13.5px;font-weight:600;
+  padding:12px 16px;cursor:pointer;position:relative;white-space:nowrap;transition:.2s;
+}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--text)}
+.tab.active::after{content:'';position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:var(--text);border-radius:2px}
+.comment{display:flex; gap:12px; padding:16px 0; border-bottom:1px solid var(--border); align-items:flex-start;}
+.comment:last-of-type{border-bottom:0}
+.comment-avatar{
+  width:38px;height:38px;border-radius:50%; display:grid;place-items:center;
+  font-family:var(--font-en); font-size:15px;font-weight:700;color:#fff;
+  flex-shrink:0;user-select:none; letter-spacing:0;
+  box-shadow:0 2px 8px rgba(0,0,0,0.25);
+}
+.comment-body{flex:1;min-width:0}
+.comment-head{display:flex;gap:8px;align-items:baseline;margin-bottom:5px;flex-wrap:wrap}
+.comment-name{font-size:13px;font-weight:600;color:var(--text)}
+.comment-time{font-size:11px;color:var(--text-3)}
+.comment-text{font-size:13.5px;line-height:1.6;color:var(--text); word-break:break-word;white-space:pre-wrap;}
+.reply-tag{font-size:11.5px; color:var(--text-2); font-weight:500; letter-spacing:0;}
+.reply-tag b{color:var(--accent-2); font-weight:600;}
+.comment-actions{display:flex;gap:2px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.c-action{
+  display:inline-flex;align-items:center;gap:7px; background:transparent;border:0;color:var(--text-2);
+  font-family:inherit;font-size:12px;font-weight:600; padding:6px 11px;border-radius:20px;cursor:pointer;transition:.18s;
+  -webkit-tap-highlight-color:transparent;
+}
+.c-action:hover{background:var(--bg-2);color:var(--text)}
+.c-action svg{
+  width:17px;height:17px; stroke:currentColor;fill:none;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round; flex-shrink:0;
+}
+.c-action.liked{color:var(--accent-2)}
+.c-action.liked svg{fill:var(--accent-2);stroke:var(--accent-2)}
+.c-action.disliked{color:var(--accent-2)}
+.c-action.disliked svg{fill:var(--accent-2);stroke:var(--accent-2)}
+.c-action .like-count{font-size:12px;font-weight:700;letter-spacing:0}
+.c-action .like-count:empty{display:none}
+.comment-thread{margin-left: 48px; padding-left: 16px; border-left: 2px solid var(--border); margin-top: 12px;}
+.comment-thread .comment {padding: 10px 0; border-bottom: 0;}
+.comment-thread .comment:last-child {padding-bottom: 0;}
+.comment-thread .comment-avatar {width: 32px; height: 32px; font-size: 13px;}
+.view-replies-btn {
+  background: transparent; border: 0; color: var(--accent-2); font-family: inherit;
+  font-size: 12px; font-weight: 600; cursor: pointer; padding: 8px 0;
+  display: flex; align-items: center; gap: 6px; transition: .2s;
+}
+.view-replies-btn:hover {text-decoration: underline; color: #fff;}
+.view-replies-btn svg {width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2;}
+.more-comments-btn {display: inline-flex; align-items: center; gap: 6px;}
+.more-comments-btn svg {width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; flex-shrink: 0;}
+.reply-banner {
+  display: flex; justify-content: space-between; align-items: center;
+  background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 8px 14px; margin-bottom: 8px; font-size: 12.5px; color: var(--text-2);
+}
+.reply-banner b { color: var(--accent-2); }
+.reply-banner button {background: transparent; border: 0; color: var(--danger); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;}
+.reply-banner button:hover { text-decoration: underline; }
+.no-comments{font-size:12.5px;color:var(--text-3); padding:16px 0;line-height:1.6;}
+.timeline{position:relative;padding-left:24px;margin-top:8px}
+.timeline::before{content:'';position:absolute;left:5px;top:8px;bottom:12px;width:1px;background:var(--border)}
+.tl-item{position:relative;padding-bottom:22px}
+.tl-item:last-child{padding-bottom:0}
+.tl-item::before{
+  content:'';position:absolute;left:-24px;top:4px;width:11px;height:11px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--border-2);
+}
+.tl-item.done::before{background:var(--success);border-color:var(--success)}
+.tl-date{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);font-weight:600;margin-bottom:4px}
+.tl-title{font-size:14px;font-weight:600;margin-bottom:4px}
+.tl-text{font-size:13px;line-height:1.65;color:var(--text-2)}
+.read-fill{height:100%;background:var(--text);width:0;transition:width .1s}
+.create-wrap{max-width:760px;margin:0 auto;padding:32px 0 80px}
+.create-wrap h1{font-size:42px;letter-spacing:-0.03em;line-height:.95}
+.create-wrap .sub{color:var(--text-2);margin:12px 0 32px;font-size:14px;line-height:1.6}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:6px}
+.field.full{grid-column:1/-1}
+.field label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+.textarea{min-height:160px;resize:vertical;line-height:1.7}
+.upload-area{
+  border:1.5px dashed var(--border-2);border-radius:16px;background:var(--bg-2);
+  padding:20px;text-align:center;cursor:pointer;transition:.25s;position:relative;overflow:hidden;
+}
+.upload-area:hover{border-color:var(--text-3);background:var(--card-hover)}
+.upload-area.dragover{border-color:var(--text);background:var(--card-hover);transform:scale(1.01)}
+.upload-icon{
+  width:44px;height:44px;border-radius:12px;background:var(--card);border:1px solid var(--border);
+  display:grid;place-items:center;margin:0 auto 10px;
+}
+.upload-text{font-size:13px;font-weight:600;color:var(--text)}
+.upload-sub{font-size:11px;color:var(--text-2);margin-top:4px}
+.upload-preview{
+  margin-top:14px;border-radius:12px;overflow:hidden;border:1px solid var(--border);
+  display:none;position:relative;aspect-ratio:16/9;background:#0f0f10;
+}
+.upload-preview img{width:100%;height:100%;object-fit:cover}
+.upload-preview.has-img{display:block}
+.upload-remove{
+  position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;
+  background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.15);
+  color:#fff;display:grid;place-items:center;cursor:pointer;font-size:14px;
+}
+.upload-divider{display:flex;align-items:center;gap:12px;margin:14px 0;color:var(--text-3);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.upload-divider::before,.upload-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.profile-head{display:flex;gap:20px;align-items:center;padding:32px 0 24px;flex-wrap:wrap}
+.profile-avatar{
+  width:76px;height:76px;border-radius:50%;background:var(--card);border:1px solid var(--border-2);
+  display:grid;place-items:center;font-size:26px;font-weight:700;flex-shrink:0;
+}
+.profile-info h1{font-size:26px;letter-spacing:-0.02em;line-height:1.1}
+.profile-info p{color:var(--text-2);font-size:13px;margin-top:5px}
+.profile-stats{display:flex;gap:26px;margin-top:12px;flex-wrap:wrap}
+.profile-stats div b{display:block;font-size:17px;font-weight:700}
+.profile-stats div span{font-size:10.5px;color:var(--text-2);text-transform:uppercase;letter-spacing:.07em;font-weight:600}
+.about-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:28px 0 60px}
+.about-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px}
+.about-card h3{font-size:15px;margin-bottom:8px;font-weight:600}
+.about-card p{font-size:13px;line-height:1.7;color:var(--text-2)}
+.about-num{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--text-3);margin-bottom:12px}
+footer{
+  border-top:1px solid var(--border); padding:52px 0 26px; color:var(--text-2);
+  font-size:13px; background:linear-gradient(180deg, transparent, rgba(255,255,255,0.012));
+}
+[data-theme="light"] footer{background:linear-gradient(180deg, transparent, rgba(0,0,0,0.015))}
+.footer-inner{max-width:var(--max);margin:0 auto;padding:0 24px}
+.footer-top{display:grid; grid-template-columns:1.5fr 2.8fr; gap:44px; padding-bottom:38px;}
+.footer-brand{max-width:330px}
+.footer-logo{
+  height:100px; width:auto; max-width:190px; display:block; object-fit:contain;
+  margin-bottom:16px; transition:filter .3s ease, transform .25s ease;
+}
+.footer-logo:hover{transform:scale(1.03)}
+[data-theme="light"] .footer-logo{filter:invert(1) brightness(0.15)}
+.footer-tagline{font-size:13px;line-height:1.75;color:var(--text-2);margin-bottom:18px}
+.footer-social{display:flex;gap:9px;flex-wrap:wrap}
+.footer-social a{
+  width:36px;height:36px;border-radius:50%; border:1px solid var(--border);background:var(--card);
+  display:grid;place-items:center;color:var(--text-2); transition:.2s;cursor:pointer;text-decoration:none;
+}
+.footer-social a:hover{background:var(--card-hover);border-color:var(--border-2); color:var(--text);transform:translateY(-2px);}
+.footer-social svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.footer-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:30px}
+.footer-col h4{font-size:11px;letter-spacing:.1em;text-transform:uppercase; color:var(--text);font-weight:700;margin-bottom:15px;}
+.footer-col a{display:block;color:var(--text-2);text-decoration:none; font-size:13px;padding:6px 0;cursor:pointer;transition:.2s;}
+.footer-col a:hover{color:var(--text);transform:translateX(3px)}
+.footer-bottom{
+  border-top:1px solid var(--border); padding-top:22px;
+  display:flex;justify-content:space-between;align-items:center;
+  gap:14px;flex-wrap:wrap; font-size:12px;color:var(--text-3);
+}
+.footer-bottom-links{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+.footer-bottom a{color:var(--text-3);text-decoration:none;cursor:pointer;transition:.2s}
+.footer-bottom a:hover{color:var(--text)}
+.hidden{display:none !important}
+.badge{font-size:10px;padding:5px 10px;border-radius:20px;background:var(--bg-2);border:1px solid var(--border);color:var(--text-2)}
+.badge.success{background:rgba(48,209,88,0.12);border-color:rgba(48,209,88,0.3);color:var(--success)}
+.badge.warn{background:rgba(255,214,10,0.1);border-color:rgba(255,214,10,0.3);color:var(--warn)}
+.line{height:1px;background:var(--border);margin:16px 0}
+.section-title{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);font-weight:700;margin-bottom:14px}
+.toast-wrap{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:400;
+  display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:max-content;max-width:92vw;
+}
+.toast{
+  background:rgba(28,28,32,0.96);backdrop-filter:blur(20px);border:1px solid var(--border-2);
+  color:#fff;padding:12px 20px;border-radius:14px;font-size:13px;font-weight:500;
+  animation:toastIn .3s cubic-bezier(.2,.9,.3,1);pointer-events:auto;max-width:92vw;
+  box-shadow:0 10px 40px rgba(0,0,0,0.4);
+}
+[data-theme="light"] .toast{background:rgba(255,255,255,0.98);color:#1D1D1F;border-color:var(--border-2);box-shadow:0 10px 40px rgba(0,0,0,0.12)}
+.toast.success{border-color:rgba(48,209,88,0.5)}
+.toast.error{border-color:rgba(255,69,58,0.5)}
+.toast.out{animation:toastOut .25s ease forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes toastOut{to{opacity:0;transform:translateY(10px) scale(.97)}}
+.modal-backdrop{
+  position:fixed;inset:0;background:rgba(0,0,0,0.72);backdrop-filter:blur(10px);z-index:350;
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+[data-theme="light"] .modal-backdrop{background:rgba(0,0,0,0.35)}
+.modal-backdrop.open{display:flex}
+.modal{
+  background:var(--card);border:1px solid var(--border-2);border-radius:24px;max-width:460px;width:100%;
+  padding:24px;animation:modalIn .25s cubic-bezier(.2,.9,.3,1);max-height:86vh;overflow:auto;
+}
+@keyframes modalIn{from{opacity:0;transform:scale(.95) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal h3{font-size:19px;letter-spacing:-0.02em;margin-bottom:6px;font-weight:700}
+.modal p{font-size:13px;color:var(--text-2);line-height:1.65;margin-bottom:18px}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.modal-actions .btn-primary{flex:1;margin-top:0}
+.modal-actions .btn-ghost{flex:1;padding:13px;border-radius:35px}
+.lightbox{
+  position:fixed;inset:0;background:rgba(0,0,0,0.94);z-index:400;display:none;
+  align-items:center;justify-content:center;padding:24px;cursor:zoom-out;
+}
+.lightbox.open{display:flex}
+.lightbox img{max-width:100%;max-height:100%;border-radius:12px;animation:modalIn .3s ease}
+.to-top{
+  position:fixed;bottom:24px;right:24px;width:44px;height:44px;border-radius:50%;
+  background:var(--card);border:1px solid var(--border-2);display:grid;place-items:center;
+  cursor:pointer;z-index:200;opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(12px);
+}
+.to-top.show{opacity:1;pointer-events:auto}
+.to-top:hover{transform:translateY(-3px);background:var(--card-hover)}
+.to-top svg{width:16px;height:16px;stroke:var(--text);fill:none;stroke-width:1.8}
+.confetti-piece{position:fixed;width:8px;height:8px;z-index:500;pointer-events:none;border-radius:2px;animation:confettiFall linear forwards}
+@keyframes confettiFall{to{transform:translateY(100vh) rotate(720deg);opacity:0}}
+.goal-banner{
+  background:linear-gradient(90deg,rgba(48,209,88,0.14),rgba(48,209,88,0.05));
+  border:1px solid rgba(48,209,88,0.3);border-radius:16px;padding:14px 16px;margin-top:16px;
+  font-size:12.5px;color:var(--success);font-weight:600;display:flex;gap:10px;align-items:center;
+}
+.switch{position:relative;width:40px;height:23px;flex-shrink:0; display:inline-block}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:var(--border-2);border-radius:23px;cursor:pointer;transition:.25s;}
+.slider::before{content:'';position:absolute;width:17px;height:17px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.25s;}
+.switch input:checked + .slider{background:var(--success)}
+.switch input:checked + .slider::before{transform:translateX(17px)}
+.mini-row{
+  display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--border);
+  border-radius:16px;background:var(--card);cursor:pointer;transition:.2s;margin-bottom:10px;
+}
+.mini-row:hover{background:var(--card-hover);border-color:var(--border-2);transform:translateX(2px)}
+.mini-thumb{width:64px;height:64px;border-radius:12px;object-fit:cover;flex-shrink:0;background:#1a1a1e}
+.mini-body{flex:1;min-width:0}
+.mini-title{font-size:13.5px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mini-sub{font-size:11px;color:var(--text-2);margin-top:5px}
+.setting-row{
+  display:flex;justify-content:space-between;align-items:center;gap:14px;
+  padding:14px;background:var(--card);border:1px solid var(--border);border-radius:14px;
+}
+.setting-row .s-title{font-size:13.5px;font-weight:600}
+.setting-row .s-sub{font-size:11.5px;color:var(--text-2);margin-top:2px}
+.print-only{ display:none; }
+
+@media(max-width:960px){
+  .card{grid-column:span 6}
+  .detail-layout{grid-template-columns:1fr;grid-template-areas:"main" "sign" "disc" "rel";gap:0;}
+  .sign-card{position:relative; top:0; margin-top:24px}
+  .detail-disc-section{margin-top:8px}
+  .detail-rel-section{margin-top:0}
+  .about-grid{grid-template-columns:1fr 1fr}
+  .footer-top{grid-template-columns:1fr;gap:32px}
+  .footer-brand{max-width:100%}
+  .footer-cols{grid-template-columns:repeat(2,1fr);gap:26px}
+  .nav-links { display: none; } /* Hide center links on small tablets */
+}
+@media(max-width:768px){
+  html, body{scrollbar-width: none; -ms-overflow-style: none;}
+  html::-webkit-scrollbar, body::-webkit-scrollbar{display: none; width: 0; height: 0;}
+  
+  body { padding-top: 80px; }
+  .nav-wrapper { top: 16px; width: 90%; }
+  .floating-nav { padding: 4px 6px; }
+  .logo-img { height: 24px; }
+  .nav-links { display: none !important; }
+  .nav-user-btn { padding: 6px 10px; font-size: 13px; }
+  .nav-cta { display: none; } /* Hide new petition button from pill on mobile, kept in 3-dot menu */
+  .dots-btn { display: grid !important; }
+  .nav-user-menu { right: 0; top: calc(100% + 16px); }
+
+  .menu-backdrop{
+    display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    z-index: 990; opacity: 0; pointer-events: none; transition: opacity .3s ease;
+  }
+  .menu-backdrop.open{opacity: 1; pointer-events: auto;}
+  .mobile-sheet{
+    display: block; position: fixed; left: 0; right: 0; bottom: 0;
+    background: var(--card); border-top: 1px solid var(--border-2);
+    border-radius: 22px 22px 0 0;
+    padding: 8px 14px calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index: 991; transform: translateY(110%);
+    transition: transform .42s cubic-bezier(0.32, 0.72, 0, 1);
+    box-shadow: 0 -24px 60px rgba(0,0,0,0.55); max-height: 85vh; overflow-y: auto;
+  }
+  [data-theme="light"] .mobile-sheet{background: #ffffff; box-shadow: 0 -24px 60px rgba(0,0,0,0.18);}
+  .mobile-sheet.open{transform: translateY(0);}
+  .sheet-handle{width: 40px; height: 4px; background: var(--border-2); border-radius: 4px; margin: 6px auto 14px; display: block;}
+  .mobile-sheet a{
+    display: flex; align-items: center; gap: 12px; padding: 15px 14px;
+    color: var(--text); text-decoration: none; font-size: 16px; font-weight: 500;
+    border-radius: 14px; cursor: pointer; transition: background .15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mobile-sheet a:active, .mobile-sheet a:hover{background: var(--card-hover);}
+  .mobile-sheet a svg{width: 20px; height: 20px; stroke: var(--text-2); fill: none; stroke-width: 1.7; flex-shrink: 0;}
+  .mobile-sheet .nav-cta{width: 100%; padding: 15px; font-size: 15.5px; border-radius: 16px; margin-top: 10px; text-align: center; font-weight: 700; display: block;}
+
+  .hero{padding:20px 0 20px}
+  .hero h1{font-size:clamp(30px,9vw,40px);line-height:0.95}
+  .hero p{font-size:15px;line-height:1.6;margin-top:14px}
+  .search-wrap{max-width:100%; margin-top:20px; gap:8px;}
+  .search-kbd{display:none}
+  .search-box{border-radius:14px; padding: 0 12px;}
+  .search-box input{font-size: 15px; padding: 15px 0;}
+  .create-sign-btn{width: 52px; min-width: 52px; border-radius: 30px;}
+  .stats{flex-direction:row;flex-wrap:wrap;margin-top:28px;border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+  .stat{border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:12px 14px;flex:1 1 50%;justify-content:flex-start;gap:8px}
+  .stat:nth-child(2){border-right:0}
+  .stat:last-child{border-right:0;border-bottom:0;flex:1 1 100%}
+  .stat b{font-size:18px}
+  .filters-bar{padding:16px 0 0; gap:10px; flex-direction:column; align-items:stretch; min-width:0;}
+  .filters{
+    flex:0 0 auto; width:auto; max-width:100%; margin:0 -16px; padding:2px 16px 8px;
+    gap:6px; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain; touch-action:pan-x pan-y; scroll-snap-type:x proximity;
+  }
+  .filters .chip{scroll-snap-align:start; padding:6px 14px; font-size:12px;}
+  .filters-bar .select{width:100%; text-align:center; padding:7px 14px; font-size:13px;}
+  .grid{grid-template-columns:1fr; gap:0; padding-bottom:8px; margin:0;}
+  .card{grid-column:span 12; border-radius:0; background:transparent; border-bottom:0; padding:0 0 22px; box-shadow:none;}
+  .card:hover{transform:none; background:transparent; box-shadow:none;}
+  .card:hover .card-img img{transform:none}
+  .card-img{height:auto; aspect-ratio:16/9; border-radius:18px; overflow:hidden; border:1px solid var(--border); box-shadow:0 2px 14px rgba(0,0,0,0.18);}
+  [data-theme="light"] .card-img{box-shadow:0 2px 14px rgba(0,0,0,0.06);}
+  .card-img::after{background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,0.55));}
+  .card-body{padding:12px 4px 0}
+  .card-title{font-size:15.5px;min-height:0;-webkit-line-clamp:3}
+  .card-img-bottom{bottom:12px}
+  .container{padding:0 16px}
+  .detail-title{font-size:26px;line-height:1.15}
+  .detail-img{border-radius:16px}
+  .detail-content{font-size:15px;line-height:1.8}
+  .sign-card{border-radius:20px;padding:16px; margin-top:20px}
+  .create-wrap{padding:20px 0 60px}
+  .create-wrap h1{font-size:30px;line-height:1}
+  .form-grid{grid-template-columns:1fr;gap:12px}
+  .upload-area{padding:16px}
+  .about-grid{grid-template-columns:1fr;gap:14px}
+  #how{grid-template-columns:1fr !important;gap:18px !important;padding:28px 0 48px !important}
+  .profile-head{gap:16px;padding:24px 0 18px}
+  .profile-avatar{width:60px;height:60px;font-size:22px}
+  .profile-info h1{font-size:21px}
+  .to-top{bottom:18px;right:18px;width:40px;height:40px}
+  .modal{padding:20px;border-radius:20px}
+  .comment{gap:10px;padding:14px 0}
+  .comment-avatar{width:34px;height:34px;font-size:14px}
+  .comment-text{font-size:13.5px}
+  .c-action{padding:6px 9px;font-size:11.5px}
+  .c-action svg{width:16px;height:16px}
+  .comment-thread { margin-left: 26px; padding-left: 10px; }
+  .comment-thread .comment-avatar{ width: 30px; height: 30px; font-size: 12px; }
+  .reply-tag{ font-size: 11px; }
+  footer{padding:40px 0 22px}
+  .footer-top{gap:28px;padding-bottom:28px}
+  .footer-logo{height:64px}
+  .footer-cols{grid-template-columns:1fr 1fr;gap:22px}
+  .footer-col a{font-size:12.5px;padding:5px 0}
+  .footer-bottom{flex-direction:column;text-align:center;gap:12px}
+  .footer-bottom-links{justify-content:center;gap:16px}
+}
+@media(max-width:480px){
+  .hero h1{font-size:32px}
+  .detail-meta{font-size:11px}
+  .input{padding:13px 14px;font-size:14px}
+  .btn-primary{padding:14px;font-size:14px}
+  .mini-thumb{width:52px;height:52px}
+  .footer-cols{grid-template-columns:1fr 1fr;gap:20px}
+}
+@media print {
+  @page { size: A4; margin: 16mm 14mm 18mm 14mm; }
+  html, body { background: #fff !important; color: #1a1a1a !important; font-size: 10.5pt !important; line-height: 1.55 !important; letter-spacing: 0 !important; overflow: visible !important; padding-top: 0 !important;}
+  html::-webkit-scrollbar, body::-webkit-scrollbar{ display: revert !important; width: auto !important; height: auto !important; }
+  nav, .nav-wrapper, .floating-nav, footer, .back, .share-row, .read-bar, .to-top, .toast-wrap, .modal-backdrop, .lightbox, .top-glow,
+  .dots-btn, .nav-cta, .hero-logo, .search-wrap, .filters-bar, .stats, #how, .load-more-wrap,
+  .card-save, .card-cat, .card-won, .card-img-bottom, #signForm, .signers, .sign-card,
+  #goalBanner, #alreadySigned, #signLoginPrompt, .detail-disc-section, .detail-rel-section, .tabs, .icon-btn, .upload-divider,
+  .create-sign-btn, .menu-backdrop, .mobile-sheet, .search-kbd, .select, .nav-links, .nav-right, .logo-img, .logo, .no-print,
+  #commentsList, #commentFormWrap, #replyBanner, #commentLoginPrompt, .comment, .comment-thread, .more-comments-btn { display: none !important; }
+  .print-only { display: block !important; }
+  .page { display: block !important; animation: none !important; }
+  .page:not(.active) { display: none !important; }
+  .container { padding: 0 !important; max-width: 100% !important; margin: 0 !important; }
+  .detail-layout { display: block !important; padding: 0 !important; gap: 0 !important; }
+  .detail-main, .detail-sign-col, .detail-disc-section, .detail-rel-section { display: block !important; padding: 0 !important; margin: 0 !important; }
+  .print-header { display: block !important; border-bottom: 2pt solid #111; padding-bottom: 10pt; margin-bottom: 16pt; }
+  .print-brand-row { display: flex !important; justify-content: space-between; align-items: flex-end; gap: 12pt; }
+  .print-brand-logo {
+    height: 46pt; width: auto; max-width: 180pt; display: block; object-fit: contain;
+    filter: invert(1) brightness(0.15);
+    margin-bottom: 6pt;
+  }
+  .print-brand-sub { font-family: 'Montserrat', sans-serif; font-size: 8pt; color: #666; text-transform: uppercase; letter-spacing: 0.18em; margin-top: 2pt; }
+  .print-date { font-family: 'Montserrat', sans-serif; font-size: 8.5pt; color: #888; text-align: right; white-space: nowrap; }
+  #detailCats { display: flex !important; gap: 6pt !important; margin-bottom: 10pt !important; flex-wrap: wrap; }
+  #detailCats .badge { background: #f2f2f4 !important; color: #333 !important; border: 0.75pt solid #ddd !important; font-size: 8.5pt !important; padding: 3pt 9pt !important; border-radius: 12pt !important; font-family: 'Montserrat', sans-serif; font-weight: 600; }
+  #detailCats .badge.success { background: #e8f8ec !important; color: #0a7a28 !important; border-color: #a3d9b1 !important; }
+  .detail-title { font-size: 22pt !important; line-height: 1.18 !important; letter-spacing: -0.02em !important; color: #000 !important; margin: 8pt 0 10pt !important; font-weight: 700 !important; page-break-after: avoid; }
+  .detail-meta { color: #555 !important; font-size: 9pt !important; margin: 6pt 0 14pt !important; padding-bottom: 10pt; border-bottom: 0.5pt solid #ccc; font-family: 'Montserrat', sans-serif; }
+  .detail-meta .dot { background: #aaa !important; }
+  .detail-img { border: 0.5pt solid #ddd !important; border-radius: 3pt !important; margin: 14pt 0 !important; aspect-ratio: auto !important; max-height: 85mm; page-break-inside: avoid; overflow: hidden; cursor: default !important; }
+  .detail-img img { width: 100% !important; height: auto !important; max-height: 85mm !important; object-fit: cover; display: block; transform: none !important; }
+  .print-sign-summary { display: flex !important; border: 1.5pt solid #111; border-radius: 4pt; margin: 16pt 0; page-break-inside: avoid; overflow: hidden; }
+  .print-sign-summary > div { flex: 1; padding: 12pt 16pt; text-align: center; border-right: 0.5pt solid #ddd; }
+  .print-sign-summary > div:last-child { border-right: 0; }
+  .print-sign-count { font-family: 'Montserrat', sans-serif; font-size: 22pt; font-weight: 800; color: #000; line-height: 1; letter-spacing: -0.03em; }
+  .print-sign-label { font-family: 'Montserrat', sans-serif; font-size: 7.5pt; color: #666; text-transform: uppercase; letter-spacing: 0.15em; margin-top: 5pt; font-weight: 600; }
+  .detail-content { color: #222 !important; font-size: 11pt !important; line-height: 1.65 !important; margin-top: 14pt !important; }
+  .detail-content p { margin-bottom: 10pt !important; color: #222 !important; orphans: 3; widows: 3; }
+  .detail-content h3 { font-size: 13pt !important; color: #000 !important; margin: 18pt 0 8pt !important; page-break-after: avoid; }
+  #updatesSection { margin-top: 20pt !important; page-break-inside: avoid; border-top: 0.5pt solid #ccc; padding-top: 12pt; }
+  #updatesSection .section-title { color: #000 !important; font-size: 9pt !important; letter-spacing: 0.18em !important; margin-bottom: 12pt !important; font-family: 'Montserrat', sans-serif; }
+  .timeline { padding-left: 18pt !important; }
+  .timeline::before { background: #ddd !important; width: 0.75pt !important; left: 4pt !important; top: 6pt !important; bottom: 10pt !important; }
+  .tl-item::before { width: 8pt !important; height: 8pt !important; left: -18pt !important; top: 3pt !important; background: #fff !important; border: 1.5pt solid #666 !important; }
+  .tl-item.done::before { background: #0a7a28 !important; border-color: #0a7a28 !important; }
+  .tl-date { color: #888 !important; font-size: 7.5pt !important; letter-spacing: 0.12em !important; font-family: 'Montserrat', sans-serif; }
+  .tl-title { color: #000 !important; font-size: 11pt !important; margin-bottom: 2pt !important; }
+  .tl-text { color: #444 !important; font-size: 10pt !important; line-height: 1.55 !important; }
+  .bn-run, .auto-mixed { font-family: 'Noto Serif Bengali', serif !important; }
+  .en-run { font-family: 'Montserrat', sans-serif !important; }
+  h1, h2, h3 { page-break-after: avoid; }
+  .tl-item { page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="top-glow"></div>
+
+<!-- ====================== FLOATING PILL HEADER ====================== -->
+<div class="nav-wrapper">
+  <nav class="floating-nav">
+    <div class="nav-inner">
+      <!-- Left: Logo -->
+      <div class="logo" onclick="router('home')">
+        <img src="loginimg.png" alt="DABI — দাবি" class="logo-img">
+      </div>
+
+      <!-- Center: Links -->
+      <div class="nav-links">
+        <a onclick="router('home')" class="auto-mixed">Explore</a>
+        <a onclick="router('victories')" class="auto-mixed">Victories</a>
+        <a onclick="router('about')" class="auto-mixed">About</a>
+      </div>
+
+      <!-- Right: Actions -->
+      <div class="nav-actions">
+        <!-- Auth (Log in / Profile avatar) -->
+        <div class="nav-user-wrap">
+          <button class="nav-user-btn" id="navUserBtn" onclick="handleNavUserClick(event)" aria-label="Account">
+            <svg class="nav-user-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="8" r="4"/>
+              <path d="M4 21a8 8 0 0 1 16 0"/>
+            </svg>
+            <span class="nav-user-label auto-mixed">Log in</span>
+          </button>
+          <div class="nav-user-menu" id="userMenu">
+            <a onclick="openSettings()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+              <span class="auto-mixed">Settings</span>
+            </a>
+            <a onclick="handleLogoutClick()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
+              </svg>
+              <span class="auto-mixed">Log out</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- New Petition Button (Desktop only, hidden on mobile) -->
+        <button class="nav-cta auto-mixed" onclick="goCreate()">+ New Petition</button>
+
+        <!-- Mobile 3-dot -->
+        <button class="dots-btn" onclick="toggleMenu()" aria-label="Menu">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+</div>
+
+<!-- Mobile sheet (3-dot) -->
+<div class="menu-backdrop" id="menuBackdrop" onclick="toggleMenu()"></div>
+<div class="mobile-sheet" id="mobileSheet" role="dialog" aria-modal="true" aria-label="Menu">
+  <span class="sheet-handle"></span>
+  <a onclick="router('home');toggleMenu()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12l9-9 9 9M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg>
+    <span class="auto-mixed">Explore</span>
+  </a>
+  <a onclick="router('victories');toggleMenu()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM5 4h2v3a3 3 0 0 1-3-3zM19 4h-2v3a3 3 0 0 0 3-3z"/></svg>
+    <span class="auto-mixed">Victories</span>
+  </a>
+  <a onclick="router('about');toggleMenu()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    <span class="auto-mixed">About</span>
+  </a>
+  <button class="nav-cta auto-mixed" onclick="goCreate()">+ New Petition</button>
+</div>
+
+<div id="home-page" class="page active">
+  <div class="container">
+    <div class="hero">
+      <img src="logo.png" alt="দাবি — DABI" class="hero-logo">
+      <h1 class="auto-mixed" data-auto>আপনার কণ্ঠস্বর, <br><span class="dim">পরিবর্তনের শক্তি।</span></h1>
+      <p class="auto-mixed" data-auto>দাবি তৈরি করুন, স্বাক্ষর সংগ্রহ করুন, আর কর্তৃপক্ষের কাছে পৌঁছে দিন। Your voice, your demand — together we change things.</p>
+
+      <div class="search-wrap">
+        <div class="search-box">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="searchInput" placeholder="যেকোনো দাবি খুঁজুন..." oninput="onSearchInput()" autocomplete="off">
+          <span class="search-kbd">/</span>
+          <button class="search-clear" id="searchClear" onclick="clearSearch()" aria-label="Clear">✕</button>
+        </div>
+        <button class="create-sign-btn" onclick="goCreate()" aria-label="Create petition" title="Create petition">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b id="stat-total">0</b><span class="auto-mixed">Active</span></div>
+        <div class="stat"><b id="stat-sig">0</b><span class="auto-mixed">Sign</span></div>
+        <div class="stat"><b id="stat-win">0</b><span class="auto-mixed">Won</span></div>
+      </div>
+    </div>
+
+    <div class="filters-bar">
+      <div class="filters" id="filters"></div>
+      <select class="select" id="sortSelect" onchange="onSortChange(this.value)">
+        <option value="trending">🔥 Trending</option>
+        <option value="newest">🆕 Newest</option>
+        <option value="most">📈 Most signed</option>
+        <option value="closing">🎯 Near goal</option>
+      </select>
+    </div>
+
+    <div style="height:20px"></div>
+    <div class="grid" id="petitionGrid"></div>
+    <div class="load-more-wrap" id="loadMoreWrap"></div>
+
+    <div id="how" style="padding:40px 0 80px; border-top:1px solid var(--border); margin-top:20px; display:grid; grid-template-columns:repeat(3,1fr); gap:24px">
+      <div><h4 style="font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-2); margin-bottom:10px" class="auto-mixed">01 — Create</h4><p style="font-size:13.5px; line-height:1.6; color:var(--text-2)" class="auto-mixed" data-auto>আপনার সমস্যার বিস্তারিত লিখুন, proof যোগ করুন। You can write in Bangla and English mixed.</p></div>
+      <div><h4 style="font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-2); margin-bottom:10px" class="auto-mixed">02 — Share</h4><p style="font-size:13.5px; line-height:1.6; color:var(--text-2)" class="auto-mixed" data-auto>লিংক শেয়ার করুন। More signatures = more pressure on authority.</p></div>
+      <div><h4 style="font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-2); margin-bottom:10px" class="auto-mixed">03 — Change</h4><p style="font-size:13.5px; line-height:1.6; color:var(--text-2)" class="auto-mixed" data-auto>লক্ষ্য পূরণ হলে আমরা press release ও কর্তৃপক্ষের কাছে দাবি পৌঁছে দিই।</p></div>
+    </div>
+  </div>
+</div>
+
+<div id="detail-page" class="page">
+  <div class="container">
+    <div class="back" onclick="router('home')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <span class="auto-mixed">Back to petitions</span>
+    </div>
+
+    <div class="detail-layout">
+      <div class="detail-main">
+        <div class="print-only print-header">
+          <div class="print-brand-row">
+            <div>
+              <img src="logo.png" alt="DABI — দাবি" class="print-brand-logo">
+              <div class="print-brand-sub auto-mixed">গণস্বাক্ষর প্ল্যাটফর্ম · Petition Record</div>
+            </div>
+            <div class="print-date" id="printDate"></div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap" id="detailCats"></div>
+        <h1 class="detail-title auto-mixed" id="detailTitle" data-auto></h1>
+        <div class="detail-meta auto-mixed" id="detailMeta" data-auto></div>
+        <div class="detail-img" id="detailImgWrap" onclick="openLightbox()"><img id="detailImg" src="" alt=""></div>
+        <div class="share-row" id="shareRow"></div>
+        <div class="detail-content auto-mixed" id="detailContent" data-auto></div>
+
+        <div class="print-only print-sign-summary">
+          <div>
+            <div class="print-sign-count" id="printSignCount">0</div>
+            <div class="print-sign-label">Signatures collected</div>
+          </div>
+          <div>
+            <div class="print-sign-count" id="printGoalCount">0</div>
+            <div class="print-sign-label">Goal</div>
+          </div>
+          <div>
+            <div class="print-sign-count" id="printProgressPct">0%</div>
+            <div class="print-sign-label">Progress</div>
+          </div>
+        </div>
+
+        <div id="updatesSection"></div>
+      </div>
+
+      <div class="detail-sign-col">
+        <div class="sign-card">
+          <div class="sign-head">
+            <div class="sign-count"><b id="signCount">0</b><span>SIGNATURES</span></div>
+            <div class="goal"><span>Goal</span> <b id="goalCount">10K</b></div>
+          </div>
+          <div class="progress"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+          <div id="goalBanner"></div>
+
+          <div id="alreadySigned" class="hidden auto-mixed" style="display:flex; align-items:center; justify-content:center; text-align:center; background:rgba(48,209,88,0.1); border:1px solid rgba(48,209,88,0.2); padding:12px; border-radius:12px; margin-top:16px; font-size:12.5px; color:var(--success); width:100%; box-sizing:border-box;">✓ আপনি এই Petition এ স্বাক্ষর করেছেন।</div>
+
+          <div id="signLoginPrompt" class="hidden" style="margin-top:16px; padding:14px; background:var(--bg-2); border:1px solid var(--border); border-radius:14px; text-align:center;">
+            <p class="auto-mixed" style="font-size:12.5px; color:var(--text-2); margin-bottom:10px;">স্বাক্ষর করতে লগইন করুন</p>
+            <button type="button" class="btn-primary auto-mixed" onclick="goToLogin()" style="width:100%;">লগইন / সাইনআপ →</button>
+          </div>
+
+          <form class="sign-form" id="signForm" onsubmit="handleSign(event)">
+            <input class="input auto-mixed" id="sName" placeholder="Your Name" required>
+            <input class="input" id="sEmail" type="email" placeholder="Email" required>
+            <input class="input auto-mixed" id="sReason" placeholder="কেন সমর্থন করছেন? (optional)">
+            <button class="btn-primary auto-mixed" type="submit">Sign Now</button>
+            <p style="font-size:10.5px; color:var(--text-3); text-align:center; line-height:1.4" class="auto-mixed">Your data is safe. আমরা কখনো স্প্যাম করি না।</p>
+          </form>
+
+          <div class="signers">
+            <h4>Recent supporters</h4>
+            <div id="signersList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-disc-section">
+        <div class="line"></div>
+        <div style="margin-top:8px">
+          <div class="section-title auto-mixed">Discussion · <span id="commentCount">0</span></div>
+
+          <div id="replyBanner" class="reply-banner hidden">
+            <span>Replying to <b id="replyToName"></b></span>
+            <button onclick="cancelReply()">Cancel</button>
+          </div>
+
+          <div id="commentFormWrap">
+            <form onsubmit="submitComment(event)" style="display:flex;flex-direction:column;gap:10px;margin-bottom:8px">
+              <input class="input auto-mixed" id="cName" placeholder="আপনার নাম / Your name" required>
+              <textarea class="input auto-mixed" id="cText" placeholder="আপনার মতামত লিখুন..." style="min-height:86px;resize:vertical;line-height:1.6" required></textarea>
+              <div style="display:flex;justify-content:flex-end">
+                <button class="btn-primary auto-mixed" type="submit" style="width:auto;padding:11px 28px;margin-top:0">Post Comment</button>
+              </div>
+            </form>
+          </div>
+          <div id="commentLoginPrompt" class="hidden" style="margin-bottom:14px; padding:14px; background:var(--bg-2); border:1px solid var(--border); border-radius:14px; text-align:center;">
+            <p class="auto-mixed" style="font-size:12.5px; color:var(--text-2); margin-bottom:10px;">মন্তব্য করতে লগইন করুন</p>
+            <button class="btn-primary auto-mixed" onclick="goToLogin()" style="width:100%;">লগইন / সাইনআপ →</button>
+          </div>
+
+          <div id="commentsList"></div>
+        </div>
+      </div>
+
+      <div class="detail-rel-section">
+        <div class="line"></div>
+        <div>
+          <div class="section-title auto-mixed">Similar petitions</div>
+          <div id="similarList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="create-page" class="page">
+  <div class="container">
+    <div class="create-wrap">
+      <div class="back" onclick="router('home')" style="padding-top:0">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <span class="auto-mixed">Back</span>
+      </div>
+      <h1 class="auto-mixed" data-auto>Create Petition</h1>
+      <p class="sub auto-mixed" data-auto>স্পষ্টভাবে লিখুন, প্রমাণ দিন।</p>
+
+      <form onsubmit="handleCreate(event)" style="display:flex; flex-direction:column; gap:18px">
+        <div class="form-grid">
+          <div class="field full">
+            <label>Petition Title *</label>
+            <input class="input auto-mixed" id="cTitle" placeholder="যেমন: বগুড়া-ঢাকা মহাসড়কের গর্ত মেরামতের দাবি" required>
+          </div>
+          <div class="field">
+            <label>Category *</label>
+            <select class="input" id="cCat" required>
+              <option value="">Select</option>
+              <option>পরিবেশ</option><option>শিক্ষা</option><option>স্বাস্থ্য</option><option>অধিকার</option><option>অবকাঠামো</option><option>দুর্নীতি</option><option>অন্যান্য</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Location</label>
+            <input class="input auto-mixed" id="cLoc" placeholder="যেমন: Bogura, বগুড়া">
+          </div>
+          <div class="field">
+            <label>Signature Goal</label>
+            <input class="input" id="cGoal" type="number" value="5000" min="100">
+          </div>
+          <div class="field">
+            <label>Your Name *</label>
+            <input class="input auto-mixed" id="cAuthor" placeholder="Your name" required>
+          </div>
+
+          <div class="field full">
+            <label>Cover Image (যেকোনো সাইজ, device থেকে)</label>
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('cImgFile').click()" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+              <input type="file" id="cImgFile" accept="image/*" hidden onchange="handleFileSelect(event)">
+              <div class="upload-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              </div>
+              <div class="upload-text auto-mixed">Click or Drag &amp; Drop</div>
+              <div class="upload-sub auto-mixed">JPG, PNG, WEBP — Max 10MB</div>
+              <div class="upload-preview" id="uploadPreview">
+                <img id="previewImg" src="" alt="Preview">
+                <div class="upload-remove" onclick="removeImage(event)">✕</div>
+              </div>
+            </div>
+            <div class="upload-divider">OR</div>
+            <input class="input" id="cImg" placeholder="Image URL (ঐচ্ছিক) https://...">
+          </div>
+
+          <div class="field full">
+            <label>বিস্তারিত *</label>
+            <textarea class="input textarea auto-mixed" id="cDesc" placeholder="সমস্যাটি কী? কারা ক্ষতিগ্রস্ত হচ্ছে? কী সমাধান চান?" required></textarea>
+          </div>
+        </div>
+        <button class="btn-primary auto-mixed" type="submit" style="height:48px">Publish Petition</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="profile-page" class="page">
+  <div class="container">
+    <div class="back" onclick="router('home')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <span class="auto-mixed">Back</span>
+    </div>
+
+    <div class="profile-head">
+      <div class="profile-avatar" id="profileAvatar">?</div>
+      <div class="profile-info">
+        <h1 class="auto-mixed" id="profileName" data-auto>Guest User</h1>
+        <p class="auto-mixed" id="profileEmail">আপনার নাম সেট করুন →</p>
+        <div class="profile-stats">
+          <div><b id="pStatCreated">0</b><span class="auto-mixed">Created</span></div>
+          <div><b id="pStatSigned">0</b><span class="auto-mixed">Signed</span></div>
+          <div><b id="pStatSaved">0</b><span class="auto-mixed">Saved</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px">
+      <button class="btn-ghost auto-mixed" id="authActionBtn" onclick="handleAuthAction()">Login / Sign up</button>
+      <button class="btn-ghost auto-mixed" onclick="editProfile()">Edit profile</button>
+      <button class="btn-ghost auto-mixed" onclick="exportData()">Export data</button>
+      <button class="btn-ghost auto-mixed" onclick="confirmReset()">Reset all data</button>
+    </div>
+
+    <div class="tabs" id="profileTabs">
+      <button class="tab active" onclick="setProfileTab('created', this)">My Petitions</button>
+      <button class="tab" onclick="setProfileTab('signed', this)">Signed</button>
+      <button class="tab" onclick="setProfileTab('saved', this)">Saved</button>
+    </div>
+
+    <div id="profileList" style="padding-bottom:32px"></div>
+
+    <div class="line"></div>
+    <div class="section-title auto-mixed">Settings</div>
+    <div style="display:flex;flex-direction:column;gap:12px;padding-bottom:64px">
+      <div class="setting-row">
+        <div>
+          <div class="s-title auto-mixed">Light Mode</div>
+          <div class="s-sub auto-mixed">থিম পরিবর্তন করুন</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="themeSwitch" onchange="applyTheme(this.checked ? 'light' : 'dark'); toast(this.checked ? '☀️ Light mode' : '🌙 Dark mode')">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="s-title auto-mixed">Keyboard shortcuts</div>
+          <div class="s-sub auto-mixed">/ search · g h home · g c create · g p profile</div>
+        </div>
+        <span class="badge auto-mixed">Info</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="victories-page" class="page">
+  <div class="container">
+    <div class="back" onclick="router('home')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <span class="auto-mixed">Back</span>
+    </div>
+    <div class="hero" style="padding:20px 0 28px">
+      <h1 class="auto-mixed" data-auto>🏆 <span class="dim">Victories</span></h1>
+      <p class="auto-mixed" data-auto>যেসব দাবি সফল হয়েছে — প্রমাণ যে কণ্ঠস্বর কাজ করে।</p>
+    </div>
+    <div class="grid" id="victoryGrid"></div>
+  </div>
+</div>
+
+<div id="about-page" class="page">
+  <div class="container">
+    <div class="back" onclick="router('home')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <span class="auto-mixed">Back</span>
+    </div>
+    <div class="hero" style="padding:24px 0 8px">
+      <h1 class="auto-mixed" data-auto>About <span class="dim">DABI</span></h1>
+      <p class="auto-mixed" data-auto>DABI একটি উন্মুক্ত গণস্বাক্ষর প্ল্যাটফর্ম — যেখানে সাধারণ মানুষের দাবি সরাসরি কর্তৃপক্ষের কাছে পৌঁছায়।</p>
+    </div>
+
+    <div class="about-grid">
+      <div class="about-card">
+        <div class="about-num">01</div>
+        <h3 class="auto-mixed">আমাদের মিশন</h3>
+        <p class="auto-mixed">প্রতিটি নাগরিকের কণ্ঠস্বর যেন শোনা হয়। We believe change starts with a single signature.</p>
+      </div>
+      <div class="about-card">
+        <div class="about-num">02</div>
+        <h3 class="auto-mixed">কীভাবে কাজ করে</h3>
+        <p class="auto-mixed">দাবি তৈরি → শেয়ার → স্বাক্ষর সংগ্রহ → কর্তৃপক্ষের কাছে হস্তান্তর। Transparent at every step.</p>
+      </div>
+      <div class="about-card">
+        <div class="about-num">03</div>
+        <h3 class="auto-mixed">উন্মুক্ত ও নিরপেক্ষ</h3>
+        <p class="auto-mixed">Open source, no ads, no political bias. আপনার ডেটা আপনার কাছেই থাকে।</p>
+      </div>
+    </div>
+
+    <div class="line"></div>
+
+    <div class="section-title auto-mixed">Keyboard shortcuts</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding-bottom:64px">
+      <div class="badge auto-mixed" style="padding:12px 14px;font-size:12px">/ — Search ফোকাস</div>
+      <div class="badge auto-mixed" style="padding:12px 14px;font-size:12px">Esc — Modal বন্ধ</div>
+      <div class="badge auto-mixed" style="padding:12px 14px;font-size:12px">g h — Home</div>
+      <div class="badge auto-mixed" style="padding:12px 14px;font-size:12px">g c — Create</div>
+      <div class="badge auto-mixed" style="padding:12px 14px;font-size:12px">g p — Profile</div>
+      <div class="badge auto-mixed" style="padding:12px 14px;font-size:12px">t — Theme toggle</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img src="loginimg.png" alt="DABI — দাবি" class="footer-logo">
+        <p class="footer-tagline auto-mixed" data-auto>আপনার কণ্ঠস্বর, পরিবর্তনের শক্তি। দাবি তৈরি করুন, স্বাক্ষর সংগ্রহ করুন, আর কর্তৃপক্ষের কাছে পৌঁছে দিন।</p>
+
+        <div class="footer-social">
+          <a onclick="toast('Facebook page coming soon')" title="Facebook" aria-label="Facebook">
+            <svg viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+          </a>
+          <a onclick="toast('X profile coming soon')" title="X" aria-label="X">
+            <svg viewBox="0 0 24 24"><path d="M4 4l7.5 9.5L4.5 20h2.2l6-6.7L18 20h2l-7.7-9.8L19.5 4h-2.2l-5.7 6.3L7 4z"/></svg>
+          </a>
+          <a onclick="toast('YouTube channel coming soon')" title="YouTube" aria-label="YouTube">
+            <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>
+          </a>
+          <a onclick="toast('Instagram coming soon')" title="Instagram" aria-label="Instagram">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>
+          </a>
+          <a onclick="toast('GitHub coming soon')" title="GitHub" aria-label="GitHub">
+            <svg viewBox="0 0 24 24"><path d="M9 19c-4 1.5-4-2.5-6-3m12 5v-3.9a3.4 3.4 0 0 0-.9-2.6c3-.3 6.1-1.5 6.1-6.6a5.2 5.2 0 0 0-1.4-3.6 4.9 4.9 0 0 0-.1-3.6s-1.1-.3-3.6 1.4a12.3 12.3 0 0 0-6.4 0C6.2 .4 5.1 .7 5.1 .7a4.9 4.9 0 0 0-.1 3.6A5.2 5.2 0 0 0 3.6 8c0 5.1 3.1 6.3 6.1 6.6a3.4 3.4 0 0 0-.9 2.6V21"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4 class="auto-mixed">Platform</h4>
+          <a onclick="router('home')" class="auto-mixed">Explore petitions</a>
+          <a onclick="goCreate()" class="auto-mixed">Start a petition</a>
+          <a onclick="router('victories')" class="auto-mixed">Victories</a>
+          <a onclick="router('profile')" class="auto-mixed">My profile</a>
+        </div>
+
+        <div class="footer-col">
+          <h4 class="auto-mixed">Company</h4>
+          <a onclick="router('about')" class="auto-mixed">About us</a>
+          <a onclick="toast('Blog coming soon')" class="auto-mixed">Blog</a>
+          <a onclick="toast('Careers page coming soon')" class="auto-mixed">Careers</a>
+          <a onclick="toast('Press kit coming soon')" class="auto-mixed">Press</a>
+        </div>
+
+        <div class="footer-col">
+          <h4 class="auto-mixed">Support</h4>
+          <a onclick="toast('Help center coming soon')" class="auto-mixed">Help center</a>
+          <a onclick="toast('Guidelines page coming soon')" class="auto-mixed">Guidelines</a>
+          <a onclick="toast('Safety page coming soon')" class="auto-mixed">Safety</a>
+          <a onclick="toast('Contact form coming soon')" class="auto-mixed">Contact</a>
+        </div>
+
+        <div class="footer-col">
+          <h4 class="auto-mixed">Legal</h4>
+          <a onclick="toast('Privacy page coming soon')" class="auto-mixed">Privacy policy</a>
+          <a onclick="toast('Terms page coming soon')" class="auto-mixed">Terms of use</a>
+          <a onclick="toast('Cookie page coming soon')" class="auto-mixed">Cookie policy</a>
+          <a onclick="toast('License page coming soon')" class="auto-mixed">Open source license</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span class="auto-mixed">© 2026 DABI — Developed by Agrojatra Corporation. Improved by Nafij Uddin Nirob (SEO)</span>
+      <span class="footer-bottom-links">
+        <a onclick="router('about')" class="auto-mixed">About</a>
+        <a onclick="toast('Privacy page coming soon')" class="auto-mixed">Privacy</a>
+        <a onclick="toast('Terms page coming soon')" class="auto-mixed">Terms</a>
+        <a onclick="toast('Guidelines page coming soon')" class="auto-mixed">Guidelines</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBox"></div>
+</div>
+<div class="lightbox" id="lightbox" onclick="closeLightbox()"><img id="lightboxImg" src="" alt=""></div>
+<button class="to-top" id="toTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">
+  <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+
+<script>
+/* =========================================================
+   DABI v4.6 — Floating Pill Header + Firebase Auth
+   ========================================================= */
+const Store = {
+  get(k, fb){ try{ const v = JSON.parse(localStorage.getItem(k)); return v===null||v===undefined ? fb : v; }catch(e){ return fb; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+
+if('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+/* =========================================================
+   🔥 FIREBASE AUTH
+   ========================================================= */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyD1KvKBdfqyE-U8VP2QPwHSKFdgaDuiEXA",
+  authDomain: "agrojatra-main.firebaseapp.com",
+  projectId: "agrojatra-main",
+  storageBucket: "agrojatra-main.firebasestorage.app",
+  messagingSenderId: "914050846282",
+  appId: "1:914050846282:web:be8600a5ab0463be4e20b3"
+};
+const LOGIN_PAGE = 'loginpage.html';
+
+let auth = null;
+let currentUser = null;
+let firebaseReady = false;
+let authReady = false;
+
+try {
+  if (typeof firebase !== 'undefined') {
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    auth = firebase.auth();
+    firebaseReady = true;
+  }
+} catch (e) { console.warn('[DABI] Firebase init error:', e); }
+
+function goToLogin(){
+  const back = location.pathname + location.search + (location.hash || '#/home');
+  window.location.href = LOGIN_PAGE + '?redirect=' + encodeURIComponent(back);
+}
+
+function requireAuth(actionLabel){
+  if (currentUser) return true;
+  openModal(`
+    <h3 class="auto-mixed">🔒 লগইন প্রয়োজন</h3>
+    <p class="auto-mixed">${actionLabel || 'এই কাজটি'} করতে হলে আগে লগইন বা সাইনআপ করতে হবে। এক মিনিটের কাজ।</p>
+    <div class="modal-actions">
+      <button class="btn-ghost auto-mixed" onclick="closeModal()">পরে</button>
+      <button class="btn-primary auto-mixed" onclick="goToLogin()">লগইন / সাইনআপ →</button>
+    </div>
+  `);
+  return false;
+}
+
+function goCreate(){
+  closeMenuIfOpen();
+  closeAllMenus();
+  if (!requireAuth('নতুন পিটিশন তৈরি')) return;
+  router('create');
+}
+
+async function doLogout(){
+  if (!auth) { toast('Firebase not ready', 'error'); return; }
+  try { await auth.signOut(); toast('✓ লগআউট হয়েছে', 'success'); }
+  catch(e){ toast('Logout failed', 'error'); }
+}
+
+function handleAuthAction(){
+  if (currentUser) {
+    openModal(`
+      <h3 class="auto-mixed">Log out?</h3>
+      <p class="auto-mixed">আপনি কি সত্যিই লগআউট করতে চান?</p>
+      <div class="modal-actions">
+        <button class="btn-ghost auto-mixed" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary auto-mixed" onclick="doLogout(); closeModal();" style="background:var(--danger);color:#fff">Log out</button>
+      </div>
+    `);
+  } else {
+    goToLogin();
+  }
+}
+
+function handleNavUserClick(e){
+  e.preventDefault();
+  e.stopPropagation();
+  if (!currentUser) { goToLogin(); return; }
+  const menu = document.getElementById('userMenu');
+  const isOpen = menu && menu.classList.contains('open');
+  closeAllMenus();
+  if (menu && !isOpen) menu.classList.add('open');
+}
+
+function openSettings(){
+  closeAllMenus();
+  router('profile');
+}
+
+function handleLogoutClick(){
+  closeAllMenus();
+  handleAuthAction();
+}
+
+function closeAllMenus(){
+  document.querySelectorAll('.nav-user-menu.open, .nav-more-menu.open').forEach(m => m.classList.remove('open'));
+  document.querySelectorAll('.nav-more-wrap.open').forEach(m => m.classList.remove('open'));
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.nav-user-wrap') && !e.target.closest('.nav-more-wrap')) {
+    closeAllMenus();
+  }
+});
+
+function initAuthListener(){
+  if (!firebaseReady || !auth) return;
+  auth.onAuthStateChanged(user => {
+    authReady = true;
+    currentUser = user || null;
+    if (user) {
+      const prof = getProfile();
+      let changed = false;
+      if (!prof.name  && user.displayName) { prof.name  = user.displayName; changed = true; }
+      if (!prof.email && user.email)       { prof.email = user.email;       changed = true; }
+      if (changed) Store.set('dabi_profile_v3', prof);
+
+      setTimeout(()=>{
+        const sn = document.getElementById('sName');
+        const se = document.getElementById('sEmail');
+        const cn = document.getElementById('cName');
+        const ca = document.getElementById('cAuthor');
+        if (sn && !sn.value && prof.name) sn.value = prof.name;
+        if (se && !se.value && prof.email) se.value = prof.email;
+        if (cn && !cn.value && prof.name) cn.value = prof.name;
+        if (ca && !ca.value && prof.name) ca.value = prof.name;
+      }, 80);
+    }
+    updateHeaderProfile();
+
+    if (!user && document.getElementById('create-page').classList.contains('active')) {
+      router('home');
+      setTimeout(()=> requireAuth('নতুন পিটিশন তৈরি'), 60);
+    }
+
+    if (document.getElementById('detail-page').classList.contains('active') && currentId) {
+      renderDetail(currentId);
+    }
+    if (document.getElementById('profile-page').classList.contains('active')) {
+      renderProfile();
+    }
+  });
+}
+
+const DABI_CONFIG = { backend: 'local', firebase: {} };
+const Backend = {
+  ready: false,
+  isRemote(){ return DABI_CONFIG.backend === 'firebase'; },
+  async init(){ this.ready = true; },
+  async fetchPetitions(){ return null; },
+  async createPetition(p){ }, async updatePetition(id, patch){ },
+  async deletePetition(id){ }, async addSignature(id, sig){ },
+  async addComment(id, comment){ }, async setBookmark(id, on){ },
+  async saveProfile(prof){ }, async reset(){ }
+};
+function syncToBackend(method, ...args){
+  if(!DABI_CONFIG || DABI_CONFIG.backend !== 'firebase') return;
+  const fn = Backend[method];
+  if(typeof fn !== 'function') return;
+  Promise.resolve().then(()=> fn.apply(Backend, args)).catch(err => console.warn('[DABI] sync failed:', method, err));
+}
+
+function isBengaliChar(ch){ return /[\u0980-\u09FF]/.test(ch); }
+function wrapMixedText(text){
+  if(!text) return '';
+  let result = '', buffer = '', currentType = null;
+  const flush = () => {
+    if(!buffer) return;
+    result += currentType === 'bn'
+      ? `<span class="bn-run">${buffer}</span>`
+      : `<span class="en-run">${buffer}</span>`;
+    buffer = '';
+  };
+  for(let i=0;i<text.length;i++){
+    const ch = text[i];
+    if(ch === ' ' || ch === '\n' || /[0-9]/.test(ch) || /[.,!?;:()"'`\-–—/•%৳]/.test(ch)){ buffer += ch; continue; }
+    const type = isBengaliChar(ch) ? 'bn' : 'en';
+    if(currentType === null){ currentType = type; buffer += ch; }
+    else if(type === currentType){ buffer += ch; }
+    else { flush(); currentType = type; buffer = ch; }
+  }
+  flush();
+  return result;
+}
+function applyAutoFont(root){
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node)=>{
+      if(!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      if(node.parentElement && node.parentElement.closest('script, style, .bn-run, .en-run')) return NodeFilter.FILTER_REJECT;
+      return /[\u0980-\u09FF]/.test(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    }
+  });
+  const nodes = []; let n;
+  while(n = walker.nextNode()) nodes.push(n);
+  nodes.forEach(textNode=>{
+    const text = textNode.nodeValue;
+    if(!/[a-zA-Z]/.test(text)) {
+      const span = document.createElement('span');
+      span.className = 'bn-run'; span.textContent = text;
+      textNode.parentNode.replaceChild(span, textNode);
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    let buf = '', curType = null;
+    const isBn = c => /[\u0980-\u09FF]/.test(c);
+    for(const ch of text){
+      const type = /[a-zA-Z\u0980-\u09FF]/.test(ch) ? (isBn(ch)?'bn':'en') : curType;
+      if(curType===null) curType = type || 'en';
+      if(type && type!==curType && buf){
+        const span = document.createElement('span');
+        span.className = curType==='bn' ? 'bn-run' : 'en-run';
+        span.textContent = buf; frag.appendChild(span);
+        buf = ch; curType = type;
+      } else { buf += ch; }
+    }
+    if(buf){
+      const span = document.createElement('span');
+      span.className = curType==='bn' ? 'bn-run' : 'en-run';
+      span.textContent = buf; frag.appendChild(span);
+    }
+    textNode.parentNode.replaceChild(frag, textNode);
+  });
+}
+function processDataAuto(){
+  document.querySelectorAll('[data-auto]').forEach(el=>{
+    if(el.dataset.processed) return;
+    if(el.children.length===0){
+      const original = el.textContent;
+      if(/[\u0980-\u09FF]/.test(original) && /[a-zA-Z]/.test(original)){
+        el.innerHTML = wrapMixedText(original);
+        el.dataset.processed = '1';
+      } else if(/[\u0980-\u09FF]/.test(original)){
+        el.classList.add('bn-run');
+        el.dataset.processed = '1';
+      }
+    } else { applyAutoFont(el); el.dataset.processed = '1'; }
+  });
+}
+
+function toast(msg, type='info', duration=2600){
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type==='success'?'success':type==='error'?'error':'');
+  el.innerHTML = wrapMixedText(msg);
+  wrap.appendChild(el);
+  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(), 260); }, duration);
+}
+
+function openModal(html){
+  document.getElementById('modalBox').innerHTML = html;
+  document.getElementById('modalBackdrop').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  setTimeout(processDataAuto, 30);
+}
+function closeModal(){
+  document.getElementById('modalBackdrop').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function openLightbox(){
+  const src = document.getElementById('detailImg').src;
+  if(!src) return;
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLightbox(){
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  Store.set('dabi_theme_v3', t);
+  const sw = document.getElementById('themeSwitch');
+  if (sw) sw.checked = (t === 'light');
+}
+applyTheme(Store.get('dabi_theme_v3','dark'));
+
+function toggleMenu(){
+  const sheet = document.getElementById('mobileSheet');
+  const backdrop = document.getElementById('menuBackdrop');
+  const isOpen = sheet.classList.contains('open');
+  if(isOpen){
+    sheet.classList.remove('open'); backdrop.classList.remove('open');
+    document.body.style.overflow = '';
+  } else {
+    sheet.classList.add('open'); backdrop.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+}
+function closeMenuIfOpen(){
+  const sheet = document.getElementById('mobileSheet');
+  const backdrop = document.getElementById('menuBackdrop');
+  if(sheet) sheet.classList.remove('open');
+  if(backdrop) backdrop.classList.remove('open');
+  if(document.body.style.overflow === 'hidden') document.body.style.overflow = '';
+}
+
+function updateHeaderProfile(){
+  const btn = document.getElementById('navUserBtn');
+  if(!btn) return;
+  let name = '';
+  if (currentUser) {
+    name = (currentUser.displayName || '').trim() ||
+           (currentUser.email ? currentUser.email.split('@')[0] : '');
+  }
+  if (!name) name = (getProfile().name || '').trim();
+
+  if (currentUser) {
+    const initial = (name || 'U').charAt(0).toUpperCase();
+    btn.innerHTML = `<span class="nav-user-avatar">${initial}</span>`;
+    btn.classList.add('logged-in');
+  } else {
+    btn.innerHTML = `
+      <svg class="nav-user-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M4 21a8 8 0 0 1 16 0"/>
+      </svg>
+      <span class="nav-user-label auto-mixed">Log in</span>
+    `;
+    btn.classList.remove('logged-in');
+  }
+}
+
+let pendingImageData = null;
+function handleFileSelect(e){ const f = e.target.files[0]; if(f) processImageFile(f); }
+function handleDragOver(e){ e.preventDefault(); document.getElementById('uploadArea').classList.add('dragover'); }
+function handleDragLeave(e){ document.getElementById('uploadArea').classList.remove('dragover'); }
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('uploadArea').classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if(f && f.type.startsWith('image/')) processImageFile(f);
+}
+function processImageFile(file){
+  if(file.size > 10*1024*1024){ toast('ছবিটি 10MB এর বেশি। Smaller image দিন।','error'); return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    compressImage(ev.target.result, 1200, 0.82).then(c => { pendingImageData = c; showPreview(c); });
+  };
+  reader.readAsDataURL(file);
+}
+function compressImage(dataUrl, maxWidth, quality){
+  return new Promise(resolve=>{
+    const img = new Image();
+    img.onload = ()=>{
+      let w = img.width, h = img.height;
+      if(w > maxWidth){ h = Math.round(h*maxWidth/w); w = maxWidth; }
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = ()=> resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+function showPreview(dataUrl){
+  document.getElementById('previewImg').src = dataUrl;
+  document.getElementById('uploadPreview').classList.add('has-img');
+  document.querySelector('.upload-text').textContent = 'ছবি রেডি ✓ — Click to change';
+}
+function removeImage(e){
+  e.stopPropagation();
+  pendingImageData = null;
+  document.getElementById('cImgFile').value = '';
+  document.getElementById('uploadPreview').classList.remove('has-img');
+  document.getElementById('previewImg').src = '';
+  document.querySelector('.upload-text').textContent = 'Click or Drag & Drop';
+}
+
+const DEFAULT_PETITIONS = [
+  {
+    id:'p1',
+    title:'বগুড়া শহরের জলাবদ্ধতা নিরসনে ড্রেনেজ সংস্কারের দাবি - Fix Waterlogging in Bogura City',
+    category:'অবকাঠামো', location:'বগুড়া Bogura', goal:10000, signatures:6423,
+    author:'নাফিজ উদ্দিন Nirob', date:'2026-09-08', won:false,
+    image:'https://images.unsplash.com/photo-1497436072909-60f360e1d4b1?q=80&w=1200',
+    desc:`প্রতি বর্ষায় বগুড়া শহরের সাতমাথা থেকে তিনমাথা পর্যন্ত এলাকা হাঁটু পানিতে তলিয়ে যায়। Every rainy season, Satmatha to Tinmatha area goes under water. গত ৫ বছরে কোনো কার্যকর ড্রেনেজ সংস্কার হয়নি।\n\nআমরা যা চাই / What we demand:\n১) পুরাতন ড্রেনগুলো ২ ফুট গভীর করা\n২) করতোয়া নদীর সাথে সংযোগ খাল পুনরুদ্ধার\n৩) বর্ষার আগে নিয়মিত পরিষ্কার অভিযান`,
+    signers:[{name:'রাশেদ খান Rashed', time:'২ ঘন্টা আগে'},{name:'Ayesha S.', time:'৫ ঘন্টা আগে'},{name:'তানভীর আহমেদ Tanvir', time:'গতকাল'}],
+    updates:[
+      {date:'2026-09-09', title:'কর্তৃপক্ষের সাথে প্রথম বৈঠক', text:'পৌরসভার প্রধান প্রকৌশলীর সাথে বৈঠক হয়েছে।'},
+      {date:'2026-09-08', title:'পিটিশন চালু', text:'৬ হাজারের বেশি স্বাক্ষর প্রথম ২৪ ঘন্টায়।'}
+    ]
+  },
+  {
+    id:'p2',
+    title:'সরকারি প্রাথমিক বিদ্যালয়ে মিড-ডে মিল চালুর দাবি - Mid Day Meal in Primary Schools',
+    category:'শিক্ষা', location:'রাজশাহী বিভাগ Rajshahi', goal:15000, signatures:11204,
+    author:'ফারহানা ইয়াসমিন Farhana', date:'2026-09-05', won:false,
+    image:'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?q=80&w=1200',
+    desc:`অপুষ্টির কারণে অনেক শিশু স্কুলে অনিয়মিত। Many children irregular due to malnutrition.\n\nআমরা চাই ২০২৭ শিক্ষাবর্ষ থেকে পরীক্ষামূলকভাবে ১০০টি স্কুলে এই কার্যক্রম শুরু হোক।`,
+    signers:[{name:'জামিল হোসেন Jamil', time:'১ ঘন্টা আগে'}],
+    updates:[{date:'2026-09-06', title:'শিক্ষা মন্ত্রণালয়ে চিঠি', text:'আনুষ্ঠানিকভাবে চিঠি পাঠানো হয়েছে।'}]
+  },
+  {
+    id:'p3',
+    title:'ঢাকা-বগুড়া রুটে অতিরিক্ত বাস ভাড়া নিয়ন্ত্রণ - Control Extra Bus Fare Dhaka-Bogura',
+    category:'অধিকার', location:'ঢাকা Dhaka', goal:8000, signatures:4321,
+    author:'পরিবহন যাত্রী ঐক্য', date:'2026-09-02', won:false,
+    image:'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?q=80&w=1200',
+    desc:`ঈদের সময় ৫৫০ টাকার ভাড়া ১২০০ টাকা নেওয়া হচ্ছে।`,
+    signers:[], updates:[]
+  },
+  {
+    id:'p4',
+    title:'করতোয়া নদী দূষণ বন্ধে শিল্প বর্জ্য নিয়ন্ত্রণ - Stop Karatoya River Pollution',
+    category:'পরিবেশ', location:'বগুড়া Bogura', goal:20000, signatures:15600,
+    author:'গ্রীন বগুড়া Green Bogura', date:'2026-08-28', won:false,
+    image:'https://images.unsplash.com/photo-1501854140801-50d01698950b?q=80&w=1200',
+    desc:`করতোয়া আজ মৃতপ্রায়। ট্যানারি ও ডাইং কারখানার বর্জ্যে পানি কালো।`,
+    signers:[], updates:[]
+  },
+  {
+    id:'p5',
+    title:'শহরের প্রধান সড়কে স্ট্রিট লাইট স্থাপন - Street Lights Restored on Main Road',
+    category:'অবকাঠামো', location:'বগুড়া Bogura', goal:3000, signatures:3120,
+    author:'ওয়ার্ড ৭ বাসিন্দা', date:'2026-07-15', won:true,
+    image:'https://images.unsplash.com/photo-1519501025264-65ba15a82390?q=80&w=1200',
+    desc:`✅ সফল! পৌরসভা ৪৫টি নতুন LED স্ট্রিট লাইট স্থাপন করেছে।`,
+    signers:[{name:'সাব্বির আহমেদ', time:'২ মাস আগে'}],
+    updates:[{date:'2026-08-20', title:'✅ দাবি পূরণ হয়েছে', text:'৪৫টি স্ট্রিট লাইট স্থাপন সম্পন্ন। Victory!'}]
+  }
+];
+
+let petitions = Store.get('dabi_petitions_v2', null) || DEFAULT_PETITIONS;
+let currentId = null;
+let activeCat = 'সব';
+let activeSort = 'trending';
+let visibleCount = 6;
+let profileTab = 'created';
+let replyingTo = null;
+let expandedThreads = {};
+const COMMENTS_PREVIEW = 3;
+const categories = ['সব','পরিবেশ','শিক্ষা','স্বাস্থ্য','অধিকার','অবকাঠামো','দুর্নীতি','অন্যান্য'];
+
+function savePetitions(){ if(!Store.set('dabi_petitions_v2', petitions)) toast('Storage full!','error',4200); }
+const getSigned = () => Store.get('dabi_signed_v2', []);
+const getSaved  = () => Store.get('dabi_saved_v3', []);
+const getMine   = () => Store.get('dabi_mine_v3', []);
+const getProfile= () => Store.get('dabi_profile_v3', {name:'', email:''});
+const getComments = () => Store.get('dabi_comments_v5', {});
+const getCommentVotes = () => Store.get('dabi_comment_votes_v1', {});
+const getMyCommentVotes = () => Store.get('dabi_comment_myvotes_v1', {});
+
+function scrollToTop(){
+  const html = document.documentElement;
+  const prev = html.style.scrollBehavior;
+  html.style.scrollBehavior = 'auto';
+  window.scrollTo(0, 0);
+  html.scrollTop = 0; document.body.scrollTop = 0;
+  html.style.scrollBehavior = prev;
+}
+
+let allowLeaveCreate = false, pendingLeaveRoute = null;
+function isCreateDirty(){
+  const el = id => document.getElementById(id);
+  if(!el('cTitle')) return false;
+  return !!( (el('cTitle').value||'').trim() || (el('cCat').value||'').trim()
+          || (el('cLoc').value||'').trim() || (el('cAuthor').value||'').trim()
+          || (el('cImg').value||'').trim() || (el('cDesc').value||'').trim() || pendingImageData );
+}
+function clearCreateForm(){
+  const form = document.querySelector('#create-page form');
+  if(form) form.reset();
+  pendingImageData = null;
+  const up = document.getElementById('uploadPreview'); if(up) up.classList.remove('has-img');
+  const pi = document.getElementById('previewImg'); if(pi) pi.src = '';
+  const ut = document.querySelector('.upload-text'); if(ut) ut.textContent = 'Click or Drag & Drop';
+}
+function showLeaveCreateModal(){
+  openModal(`
+    <h3 class="auto-mixed">Petition বাতিল করবেন?</h3>
+    <p class="auto-mixed">আপনি এখনো Petition publish করেননি। এখন বের হলে যা লিখেছেন তা মুছে যাবে। আপনি নিশ্চিত?</p>
+    <div class="modal-actions">
+      <button class="btn-ghost auto-mixed" onclick="closeModal()">থাকব</button>
+      <button class="btn-primary auto-mixed" onclick="doLeaveCreate()" style="background:var(--danger);color:#fff">হ্যাঁ, বাতিল</button>
+    </div>
+  `);
+}
+function doLeaveCreate(){
+  allowLeaveCreate = true;
+  clearCreateForm();
+  closeModal();
+  const t = pendingLeaveRoute || {page:'home', id:undefined, push:true};
+  pendingLeaveRoute = null;
+  router(t.page, t.id, t.push);
+  setTimeout(()=>{ allowLeaveCreate = false; }, 250);
+}
+
+function router(page, id, push=true){
+  const pages = ['home','detail','create','profile','victories','about'];
+  if(!pages.includes(page)) page = 'home';
+
+  if (page === 'create' && authReady && !currentUser) {
+    requireAuth('নতুন পিটিশন তৈরি');
+    return;
+  }
+
+  const createActive = document.getElementById('create-page').classList.contains('active');
+  if(createActive && page !== 'create' && !allowLeaveCreate && isCreateDirty()){
+    pendingLeaveRoute = {page, id, push};
+    if(location.hash !== '#/create') history.replaceState(null, '', '#/create');
+    showLeaveCreateModal();
+    return;
+  }
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const el = document.getElementById(page + '-page');
+  if(el) el.classList.add('active');
+  if(page==='home'){ renderHome(true); }
+  else if(page==='detail'){
+    if(currentId !== id){ replyingTo = null; expandedThreads = {}; cancelReply(); }
+    currentId = id;
+    renderDetail(id);
+  }
+  else if(page==='profile'){ renderProfile(); }
+  else if(page==='victories'){ renderVictories(); }
+  scrollToTop();
+  requestAnimationFrame(()=>{ scrollToTop(); requestAnimationFrame(scrollToTop); });
+  setTimeout(scrollToTop, 140);
+  if(push){
+    const hash = page==='detail' ? `#/detail/${id}` : `#/${page}`;
+    if(location.hash !== hash) history.pushState(null,'',hash);
+  }
+  setTimeout(processDataAuto, 60);
+  closeMenuIfOpen();
+  closeAllMenus();
+}
+function parseHash(){
+  const h = location.hash.replace(/^#\/?/, '');
+  if(!h) return {page:'home'};
+  const [page, id] = h.split('/');
+  return {page: page || 'home', id};
+}
+window.addEventListener('hashchange', ()=>{ const {page,id} = parseHash(); router(page, id, false); });
+window.addEventListener('popstate', ()=>{ const {page,id} = parseHash(); router(page, id, false); });
+window.addEventListener('beforeunload', (e)=>{
+  const createActive = document.getElementById('create-page').classList.contains('active');
+  if(createActive && isCreateDirty()){ e.preventDefault(); e.returnValue = ''; }
+});
+
+let searchTimer = null;
+function onSearchInput(){
+  const v = document.getElementById('searchInput').value;
+  document.getElementById('searchClear').classList.toggle('show', v.length>0);
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(()=>{ visibleCount = 6; renderHome(true); }, 180);
+}
+function clearSearch(){
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchClear').classList.remove('show');
+  visibleCount = 6; renderHome(true);
+}
+function onSortChange(v){ activeSort = v; visibleCount = 6; renderHome(true); }
+function setCat(c){ activeCat = c; visibleCount = 6; renderHome(true); }
+
+function getFilteredSorted(){
+  const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+  let list = petitions.filter(p=>{
+    const matchCat = activeCat==='সব' || p.category.includes(activeCat);
+    const matchQ = !q || p.title.toLowerCase().includes(q)
+                     || (p.location||'').toLowerCase().includes(q)
+                     || (p.desc||'').toLowerCase().includes(q)
+                     || (p.author||'').toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+  const s = activeSort;
+  if(s==='newest') list = list.slice().sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  else if(s==='most') list = list.slice().sort((a,b)=> b.signatures - a.signatures);
+  else list = list.slice().sort((a,b)=> (b.signatures/b.goal) - (a.signatures/a.goal));
+  return list;
+}
+
+let lastStatTotal = 0, lastStatSig = 0, lastStatWin = 0;
+function animateCount(el, target){
+  const dur = 850, start = performance.now(), from = 0;
+  function tick(now){
+    const t = Math.min(1, (now-start)/dur);
+    const eased = 1 - Math.pow(1-t, 3);
+    el.textContent = Math.round(from + (target-from)*eased).toLocaleString('bn-BD');
+    if(t<1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function cardHTML(p){
+  const saved = getSaved().includes(p.id);
+  return `<div class="card" onclick="router('detail','${p.id}')">
+    <div class="card-img">
+      ${p.won ? '<span class="card-won">✓ WON</span>' : ''}
+      <img src="${p.image}" loading="lazy" alt="">
+      <div class="card-img-bottom">
+        <span class="card-cat">${wrapMixedText(p.category.split(' ')[0])}</span>
+        <div class="card-save ${saved?'active':''}" onclick="event.stopPropagation();toggleSave('${p.id}',this)" title="Save">
+          <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-title auto-mixed">${wrapMixedText(p.title)}</div>
+      <div class="card-meta">
+        <div class="meta-left"><div class="avatar">${(p.author||'?')[0]}</div><span class="auto-mixed">${wrapMixedText(p.author||'')}</span></div>
+        <div class="meta-right"><b>${p.signatures.toLocaleString('bn-BD')}</b> / ${p.goal.toLocaleString('bn-BD')} sign</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderHome(reset){
+  if(reset) visibleCount = Math.max(visibleCount, 6);
+  const list = getFilteredSorted();
+  const shown = list.slice(0, visibleCount);
+  const grid = document.getElementById('petitionGrid');
+  if(list.length === 0){
+    grid.innerHTML = `<div class="empty-state">
+      <div class="big">🔍</div>
+      <h3 class="auto-mixed">কোনো ফলাফল পাওয়া যায়নি</h3>
+      <p class="auto-mixed">অন্য কিছু খুঁজে দেখুন বা নতুন petition তৈরি করুন।</p>
+    </div>`;
+  } else { grid.innerHTML = shown.map(cardHTML).join(''); }
+  const lm = document.getElementById('loadMoreWrap');
+  if(list.length > visibleCount){
+    lm.innerHTML = `<button class="btn-ghost auto-mixed" onclick="loadMore()">Load more (${list.length - visibleCount})</button>`;
+  } else if(list.length > 0){
+    lm.innerHTML = `<div style="font-size:11.5px;color:var(--text-3)" class="auto-mixed">— সব দেখানো হয়েছে —</div>`;
+  } else { lm.innerHTML = ''; }
+  const total = petitions.length;
+  const sigTotal = petitions.reduce((a,b)=>a+b.signatures,0);
+  const won = petitions.filter(p=>p.won).length;
+  if(total !== lastStatTotal){ animateCount(document.getElementById('stat-total'), total); lastStatTotal = total; }
+  if(sigTotal !== lastStatSig){ animateCount(document.getElementById('stat-sig'), sigTotal); lastStatSig = sigTotal; }
+  if(won !== lastStatWin){ animateCount(document.getElementById('stat-win'), won); lastStatWin = won; }
+  renderFilters();
+  setTimeout(processDataAuto, 40);
+}
+function loadMore(){ visibleCount += 6; renderHome(false); }
+function renderFilters(){
+  document.getElementById('filters').innerHTML = categories.map(c=>
+    `<button class="chip ${activeCat===c?'active':''}" onclick="setCat('${c}')">${wrapMixedText(c)}</button>`
+  ).join('');
+}
+
+function toggleSave(id, el){
+  if (!requireAuth('Petition সেভ')) return;
+  let saved = getSaved();
+  if(saved.includes(id)){
+    saved = saved.filter(x=>x!==id);
+    if(el) el.classList.remove('active');
+    toast('Saved থেকে সরানো হয়েছে');
+  } else {
+    saved.push(id);
+    if(el) el.classList.add('active');
+    toast('✓ Petition saved','success');
+  }
+  Store.set('dabi_saved_v3', saved);
+  syncToBackend('setBookmark', id, saved.includes(id));
+  if(document.getElementById('profile-page').classList.contains('active')) renderProfile();
+}
+
+function renderDetail(id){
+  const p = petitions.find(x=>x.id===id);
+  if(!p){ toast('Petition পাওয়া যায়নি','error'); router('home'); return; }
+  document.getElementById('detailTitle').innerHTML = wrapMixedText(p.title);
+  document.getElementById('detailCats').innerHTML =
+    `<span class="badge">${wrapMixedText(p.category)}</span>
+     <span class="badge">${wrapMixedText(p.location)}</span>
+     ${p.won ? '<span class="badge success">✓ Victory</span>' : ''}`;
+  document.getElementById('detailMeta').innerHTML =
+    wrapMixedText(`Started by ${p.author} • ${p.date} • ${p.signatures.toLocaleString()} signatures`);
+  document.getElementById('detailImg').src = p.image;
+  const descLines = (p.desc||'').split('\n').map(line => line.trim()? `<p>${wrapMixedText(line)}</p>` : '').join('');
+  document.getElementById('detailContent').innerHTML =
+    descLines +
+    `<h3>${wrapMixedText('কেন এটি গুরুত্বপূর্ণ?')}</h3>
+     <p>${wrapMixedText(`এই দাবিটি ${p.location} এর অনেক মানুষের জীবনে প্রভাব ফেলে।`)}</p>`;
+  renderShareRow(p);
+  renderUpdates(p);
+  document.getElementById('signCount').innerText = p.signatures.toLocaleString('bn-BD');
+  document.getElementById('goalCount').innerText = p.goal>=1000 ? (p.goal/1000)+'K' : p.goal;
+  const pct = Math.min(100, p.signatures/p.goal*100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  const banner = document.getElementById('goalBanner');
+  if(p.signatures >= p.goal){
+    banner.innerHTML = `<div class="goal-banner auto-mixed">🎉 লক্ষ্য পূরণ হয়েছে! ${p.signatures.toLocaleString('bn-BD')} supporters.</div>`;
+  } else {
+    const remaining = p.goal - p.signatures;
+    banner.innerHTML = `<div style="font-size:11.5px;color:var(--text-2);margin-top:12px" class="auto-mixed">আরও <b style="color:var(--text)">${remaining.toLocaleString('bn-BD')}</b> স্বাক্ষর দরকার</div>`;
+  }
+  document.getElementById('signersList').innerHTML =
+    (p.signers && p.signers.length ? p.signers.slice(0,6) : [{name:'Be the first', time:'Just now'}])
+    .map(s=>`<div class="signer">
+        <div class="avatar">${(s.name||'?')[0]}</div>
+        <div><div class="signer-name auto-mixed">${wrapMixedText(s.name)}</div>
+        <div class="signer-time auto-mixed">${wrapMixedText(s.time)}</div></div>
+      </div>`).join('');
+
+  const signed = getSigned().includes(id);
+  const isAuthed = !!currentUser;
+  document.getElementById('alreadySigned').classList.toggle('hidden', !signed);
+  document.getElementById('signForm').classList.toggle('hidden', signed || !isAuthed);
+  const sPrompt = document.getElementById('signLoginPrompt');
+  if (sPrompt) sPrompt.classList.toggle('hidden', signed || isAuthed);
+
+  const cf = document.getElementById('commentFormWrap');
+  const cp = document.getElementById('commentLoginPrompt');
+  if (cf) cf.classList.toggle('hidden', !isAuthed);
+  if (cp) cp.classList.toggle('hidden', isAuthed);
+
+  document.getElementById('printSignCount').textContent = p.signatures.toLocaleString('en-US');
+  document.getElementById('printGoalCount').textContent = p.goal.toLocaleString('en-US');
+  document.getElementById('printProgressPct').textContent = Math.min(100, Math.round(pct)) + '%';
+  const pd = document.getElementById('printDate');
+  if(pd){
+    const d = new Date();
+    pd.textContent = 'Printed: ' + d.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'});
+  }
+  renderComments(p);
+  renderSimilar(p);
+  setTimeout(processDataAuto, 60);
+}
+
+function renderShareRow(p){
+  document.getElementById('shareRow').innerHTML = `
+    <button class="icon-btn wide" onclick="shareNative('${p.id}')">
+      <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+      <span class="auto-mixed">Share</span>
+    </button>
+    <button class="icon-btn" onclick="shareTo('facebook','${p.id}')" title="Facebook">
+      <svg viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+    </button>
+    <button class="icon-btn" onclick="shareTo('twitter','${p.id}')" title="X">
+      <svg viewBox="0 0 24 24"><path d="M4 4l7.5 9.5L4.5 20h2.2l6-6.7L18 20h2l-7.7-9.8L19.5 4h-2.2l-5.7 6.3L7 4z"/></svg>
+    </button>
+    <button class="icon-btn" onclick="shareTo('whatsapp','${p.id}')" title="WhatsApp">
+      <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 20.5l1.8-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
+    </button>
+    <button class="icon-btn" onclick="copyLink('${p.id}')" title="Copy link">
+      <svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+    </button>
+    <button class="icon-btn" onclick="toggleSave('${p.id}',this)" title="Save">
+      <svg viewBox="0 0 24 24" ${getSaved().includes(p.id)?'fill="currentColor"':''}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+    </button>
+    <button class="icon-btn" onclick="downloadPetition('${p.id}')" title="Download text">
+      <svg viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg>
+    </button>
+    <button class="icon-btn" onclick="printPetition()" title="Print">
+      <svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>
+    </button>
+    <button class="icon-btn" onclick="openReport('${p.id}')" title="Report">
+      <svg viewBox="0 0 24 24"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg>
+    </button>
+    ${getMine().includes(p.id) ? `<button class="icon-btn" onclick="confirmDelete('${p.id}')" title="Delete" style="color:var(--danger)"><svg viewBox="0 0 24 24" style="stroke:var(--danger)"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>` : ''}
+  `;
+}
+
+function renderUpdates(p){
+  const sec = document.getElementById('updatesSection');
+  if(!p.updates || !p.updates.length){ sec.innerHTML = ''; return; }
+  sec.innerHTML = `<div style="margin-top:32px">
+    <div class="section-title auto-mixed">Updates</div>
+    <div class="timeline">
+      ${p.updates.map(u=>`<div class="tl-item ${u.title.includes('✅')?'done':''}">
+        <div class="tl-date auto-mixed">${wrapMixedText(u.date)}</div>
+        <div class="tl-title auto-mixed">${wrapMixedText(u.title)}</div>
+        <div class="tl-text auto-mixed">${wrapMixedText(u.text)}</div>
+      </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function renderSimilar(p){
+  const similar = petitions.filter(x=>x.id!==p.id && (x.category===p.category || x.location===p.location)).slice(0,3);
+  const box = document.getElementById('similarList');
+  if(!similar.length){ box.innerHTML = `<div style="font-size:12.5px;color:var(--text-3)" class="auto-mixed">Similar কোনো petition নেই।</div>`; return; }
+  box.innerHTML = similar.map(s=>`
+    <div class="mini-row" onclick="router('detail','${s.id}')">
+      <img class="mini-thumb" src="${s.image}" alt="">
+      <div class="mini-body">
+        <div class="mini-title auto-mixed">${wrapMixedText(s.title)}</div>
+        <div class="mini-sub auto-mixed">${wrapMixedText(s.signatures.toLocaleString('bn-BD')+' signatures • '+s.location)}</div>
+      </div>
+    </div>`).join('');
+}
+
+/* =========================================================
+   COMMENTS ENGINE
+   ========================================================= */
+const AVATAR_COLORS = ['#6D5BFF','#FF453A','#30D158','#FF9F0A','#5AC8FA','#BF5AF2','#FF375F','#0A84FF','#34C759','#FF9500'];
+
+function avatarColor(name){
+  let h = 0;
+  const s = String(name || '?');
+  for(let i=0;i<s.length;i++) h = (h*31 + s.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+function formatCount(n){
+  if(n >= 1000000) return (n/1000000).toFixed(1).replace(/\.0$/,'') + 'M';
+  if(n >= 1000)    return (n/1000).toFixed(1).replace(/\.0$/,'') + 'K';
+  return String(n);
+}
+function escapeAttr(s){
+  return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+function commentHTML(c, petId, isReply, parentId){
+  const votes = getCommentVotes();
+  const myVotes = getMyCommentVotes();
+  const cVotes = votes[c.id] || { likes: 0, dislikes: 0 };
+  const myVote = myVotes[c.id] || null;
+  const initial = (String(c.name||'?').trim().charAt(0) || '?').toUpperCase();
+  const color = avatarColor(c.name || '');
+
+  const replyTag = (isReply && c.replyTo)
+    ? `<span class="reply-tag auto-mixed">replied to <b>${wrapMixedText(c.replyTo)}</b></span>`
+    : '';
+
+  const replyTargetId = isReply ? parentId : c.id;
+
+  let repliesHtml = '';
+  if (c.replies && c.replies.length > 0) {
+    const showAll = expandedThreads[c.id];
+    const showReplies = showAll ? c.replies : c.replies.slice(0, 2);
+    repliesHtml = `<div class="comment-thread">
+      ${showReplies.map(r => commentHTML(r, petId, true, c.id)).join('')}
+    </div>`;
+    if (c.replies.length > 2 && !showAll) {
+      repliesHtml += `<button class="view-replies-btn" onclick="toggleReplies('${c.id}')">
+        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        View ${c.replies.length - 2} replies
+      </button>`;
+    } else if (c.replies.length > 2 && showAll) {
+      repliesHtml += `<button class="view-replies-btn" onclick="toggleReplies('${c.id}')">
+        <svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg>
+        Hide replies
+      </button>`;
+    }
+  }
+
+  return `<div class="comment">
+    <div class="comment-avatar" style="background:${color}">${initial}</div>
+    <div class="comment-body">
+      <div class="comment-head">
+        <span class="comment-name auto-mixed">${wrapMixedText(c.name)}</span>
+        ${replyTag}
+        <span class="comment-time auto-mixed">${wrapMixedText(timeAgo(c.ts))}</span>
+      </div>
+      <div class="comment-text auto-mixed">${wrapMixedText(c.text)}</div>
+      <div class="comment-actions">
+        <button class="c-action ${myVote==='like'?'liked':''}" onclick="toggleCommentVote('${petId}', '${c.id}', 'like', this)" title="Like" aria-label="Like">
+          <svg viewBox="0 0 24 24"><path d="M7 10v10H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3zm0 0l4-6.5a1.8 1.8 0 0 1 3.2 1.6L13 9h5.2a2 2 0 0 1 2 2.4l-1.1 6.4a2 2 0 0 1-2 1.7H7"/></svg>
+          <span class="like-count">${cVotes.likes > 0 ? formatCount(cVotes.likes) : ''}</span>
+        </button>
+        <button class="c-action ${myVote==='dislike'?'disliked':''}" onclick="toggleCommentVote('${petId}', '${c.id}', 'dislike', this)" title="Dislike" aria-label="Dislike">
+          <svg viewBox="0 0 24 24" style="transform:scaleY(-1)"><path d="M7 10v10H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3zm0 0l4-6.5a1.8 1.8 0 0 1 3.2 1.6L13 9h5.2a2 2 0 0 1 2 2.4l-1.1 6.4a2 2 0 0 1-2 1.7H7"/></svg>
+          <span class="like-count">${cVotes.dislikes > 0 ? formatCount(cVotes.dislikes) : ''}</span>
+        </button>
+        <button class="c-action auto-mixed" onclick="replyToComment('${replyTargetId}', '${escapeAttr(c.name)}')" title="Reply">Reply</button>
+      </div>
+      ${repliesHtml}
+    </div>
+  </div>`;
+}
+
+function renderComments(p){
+  const pid = (p && p.id) ? p.id : currentId;
+  const all = getComments();
+  const list = all[pid] || [];
+
+  const countEl = document.getElementById('commentCount');
+  if(countEl) countEl.textContent = list.length;
+
+  const box = document.getElementById('commentsList');
+  if(!box) return;
+
+  if(!list.length){
+    box.innerHTML = `<div class="no-comments auto-mixed">এখনো কোনো মন্তব্য নেই। প্রথম মন্তব্য করুন।</div>`;
+    return;
+  }
+
+  const showAll = expandedThreads['__main__'] || list.length <= COMMENTS_PREVIEW;
+  const visible = showAll ? list : list.slice(0, COMMENTS_PREVIEW);
+
+  let html = visible.map(c => commentHTML(c, pid, false, null)).join('');
+
+  if(list.length > COMMENTS_PREVIEW){
+    if(expandedThreads['__main__']){
+      html += `<button class="more-comments-btn auto-mixed" onclick="collapseMainComments()">
+        <svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg>
+        কম কমেন্ট দেখুন
+      </button>`;
+    } else {
+      const remaining = list.length - COMMENTS_PREVIEW;
+      html += `<button class="more-comments-btn auto-mixed" onclick="expandMainComments()">
+        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        আরও কমেন্ট দেখুন (${remaining})
+      </button>`;
+    }
+  }
+
+  box.innerHTML = html;
+  setTimeout(processDataAuto, 30);
+}
+
+function expandMainComments(){
+  expandedThreads['__main__'] = true;
+  renderComments({id: currentId});
+}
+function collapseMainComments(){
+  expandedThreads['__main__'] = false;
+  renderComments({id: currentId});
+}
+function toggleReplies(commentId){
+  expandedThreads[commentId] = !expandedThreads[commentId];
+  renderComments({id: currentId});
+}
+
+function toggleCommentVote(petId, commentId, type, btn){
+  if (!requireAuth('Like / Dislike')) return;
+  const votes = getCommentVotes();
+  const myVotes = getMyCommentVotes();
+  const currentVote = myVotes[commentId] || null;
+
+  if (!votes[commentId]) votes[commentId] = { likes: 0, dislikes: 0 };
+
+  if (currentVote === type) {
+    votes[commentId][type === 'like' ? 'likes' : 'dislikes'] = Math.max(0, votes[commentId][type === 'like' ? 'likes' : 'dislikes'] - 1);
+    delete myVotes[commentId];
+  } else {
+    if (currentVote) {
+      votes[commentId][currentVote === 'like' ? 'likes' : 'dislikes'] = Math.max(0, votes[commentId][currentVote === 'like' ? 'likes' : 'dislikes'] - 1);
+    }
+    votes[commentId][type === 'like' ? 'likes' : 'dislikes']++;
+    myVotes[commentId] = type;
+  }
+
+  Store.set('dabi_comment_votes_v1', votes);
+  Store.set('dabi_comment_myvotes_v1', myVotes);
+  renderComments({id: petId});
+}
+
+function replyToComment(parentId, replyToName){
+  if (!requireAuth('রিপ্লাই')) return;
+  replyingTo = { parentId, replyToName };
+  const banner = document.getElementById('replyBanner');
+  const nameEl = document.getElementById('replyToName');
+  if(banner && nameEl){
+    nameEl.textContent = replyToName;
+    banner.classList.remove('hidden');
+  }
+  const ta = document.getElementById('cText');
+  if(ta) ta.focus();
+  if(banner) banner.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+function cancelReply(){
+  replyingTo = null;
+  const banner = document.getElementById('replyBanner');
+  if(banner) banner.classList.add('hidden');
+}
+
+function submitComment(e){
+  e.preventDefault();
+  if (!requireAuth('মন্তব্য')) return;
+  const name = document.getElementById('cName').value.trim();
+  const text = document.getElementById('cText').value.trim();
+  if(!name || !text) return;
+
+  const all = getComments();
+  if (!all[currentId]) all[currentId] = [];
+
+  const newComment = {
+    id: 'c_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+    name, text, ts: Date.now(), replies: []
+  };
+
+  if (replyingTo) {
+    newComment.replyTo = replyingTo.replyToName;
+    const parent = all[currentId].find(c => c.id === replyingTo.parentId);
+    if (parent) {
+      if (!parent.replies) parent.replies = [];
+      parent.replies.push(newComment);
+      expandedThreads[parent.id] = true;
+    } else {
+      all[currentId].unshift(newComment);
+    }
+    cancelReply();
+  } else {
+    all[currentId].unshift(newComment);
+    expandedThreads['__main__'] = true;
+  }
+
+  Store.set('dabi_comments_v5', all);
+  e.target.reset();
+  renderComments({id: currentId});
+  toast('✓ মন্তব্য যোগ হয়েছে','success');
+
+  const prof = getProfile();
+  if(!prof.name){ prof.name = name; Store.set('dabi_profile_v3', prof); updateHeaderProfile(); }
+  setTimeout(processDataAuto, 30);
+}
+
+function timeAgo(ts){
+  const s = Math.floor((Date.now()-ts)/1000);
+  if(s<60) return 'এইমাত্র';
+  if(s<3600) return Math.floor(s/60)+' মিনিট আগে';
+  if(s<86400) return Math.floor(s/3600)+' ঘন্টা আগে';
+  if(s<604800) return Math.floor(s/86400)+' দিন আগে';
+  return new Date(ts).toLocaleDateString('bn-BD');
+}
+
+function petitionUrl(id){ return location.origin + location.pathname + '#/detail/' + id; }
+function petitionText(id){ const p = petitions.find(x=>x.id===id); return p ? p.title : 'DABI Petition'; }
+function shareNative(id){
+  const url = petitionUrl(id);
+  if(navigator.share){ navigator.share({title: petitionText(id), url}).catch(()=>{}); } else { copyLink(id); }
+}
+function shareTo(platform, id){
+  const url = encodeURIComponent(petitionUrl(id));
+  const txt = encodeURIComponent(petitionText(id));
+  let link = '';
+  if(platform==='facebook') link = `https://www.facebook.com/sharer/sharer.php?u=${url}`;
+  if(platform==='twitter')  link = `https://twitter.com/intent/tweet?text=${txt}&url=${url}`;
+  if(platform==='whatsapp') link = `https://wa.me/?text=${txt}%20${url}`;
+  if(link) window.open(link, '_blank', 'noopener');
+}
+function copyLink(id){
+  const url = petitionUrl(id);
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(url).then(()=> toast('✓ লিংক কপি হয়েছে','success'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = url; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('✓ লিংক কপি হয়েছে','success'); }catch(e){ toast(url); }
+    ta.remove();
+  }
+}
+
+function downloadPetition(id){
+  const p = petitions.find(x=>x.id===id);
+  if(!p) return;
+  const txt = `${p.title}\n${'='.repeat(60)}\n\nCategory: ${p.category}\nLocation: ${p.location}\nStarted by: ${p.author}\nDate: ${p.date}\nSignatures: ${p.signatures} / ${p.goal}\n\n${p.desc}\n\nURL: ${petitionUrl(id)}\n— DABI গণস্বাক্ষর প্ল্যাটফর্ম`;
+  const blob = new Blob([txt], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (p.title.slice(0,40).replace(/[^\w\u0980-\u09FF]+/g,'_')) + '.txt';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('✓ Downloaded','success');
+}
+function printPetition(){
+  const pd = document.getElementById('printDate');
+  if(pd){ const d = new Date(); pd.textContent = 'Printed: ' + d.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'}); }
+  setTimeout(()=> window.print(), 60);
+}
+function openReport(id){
+  openModal(`
+    <h3 class="auto-mixed">Report this petition</h3>
+    <p class="auto-mixed">কেন এই petition টি রিপোর্ট করছেন?</p>
+    <select class="input" id="reportReason">
+      <option>Spam / প্রতারণা</option>
+      <option>মিথ্যা তথ্য / False info</option>
+      <option>ঘৃণামূলক ভাষা / Hate speech</option>
+      <option>কপিরাইট সমস্যা</option>
+      <option>অন্যান্য / Other</option>
+    </select>
+    <div class="modal-actions">
+      <button class="btn-ghost auto-mixed" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary auto-mixed" onclick="sendReport('${id}')">Submit</button>
+    </div>
+  `);
+}
+function sendReport(id){ closeModal(); toast('✓ রিপোর্ট গ্রহণ করা হয়েছে। ধন্যবাদ।','success',3200); }
+
+function confirmDelete(id){
+  openModal(`
+    <h3 class="auto-mixed">Delete petition?</h3>
+    <p class="auto-mixed">এই কাজটি ফিরিয়ে আনা যাবে না।</p>
+    <div class="modal-actions">
+      <button class="btn-ghost auto-mixed" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary auto-mixed" onclick="doDelete('${id}')" style="background:var(--danger);color:#fff">Delete</button>
+    </div>
+  `);
+}
+function doDelete(id){
+  petitions = petitions.filter(p=>p.id!==id);
+  savePetitions();
+  Store.set('dabi_mine_v3', getMine().filter(x=>x!==id));
+  syncToBackend('deletePetition', id);
+  closeModal();
+  toast('Petition মুছে ফেলা হয়েছে');
+  router('home');
+}
+
+function handleSign(e){
+  e.preventDefault();
+  if (!requireAuth('স্বাক্ষর')) return;
+  const p = petitions.find(x=>x.id===currentId);
+  if(!p) return;
+  const name = document.getElementById('sName').value.trim();
+  const email = document.getElementById('sEmail').value.trim();
+  const reason = document.getElementById('sReason').value.trim();
+  if(!name || !email) return;
+  p.signatures += 1;
+  p.signers = p.signers || [];
+  p.signers.unshift({name, time:'এইমাত্র', reason});
+  savePetitions();
+  syncToBackend('addSignature', currentId, {name, email, reason});
+  const signed = getSigned();
+  if(!signed.includes(currentId)) signed.push(currentId);
+  Store.set('dabi_signed_v2', signed);
+  const prof = getProfile();
+  if(!prof.name) prof.name = name;
+  if(!prof.email) prof.email = email;
+  Store.set('dabi_profile_v3', prof);
+  updateHeaderProfile();
+  renderDetail(currentId);
+  e.target.reset();
+  if(p.signatures === p.goal){
+    toast('🎉 লক্ষ্য পূরণ হয়েছে!','success',4000);
+    confetti();
+  } else {
+    toast('✓ আপনার স্বাক্ষর যুক্ত হয়েছে। ধন্যবাদ!','success');
+    miniConfetti();
+  }
+  setTimeout(processDataAuto, 40);
+}
+
+function confetti(){
+  const colors = ['#30D158','#6D5BFF','#FFFFFF','#FFD60A','#FF453A'];
+  for(let i=0;i<70;i++){
+    const d = document.createElement('div');
+    d.className = 'confetti-piece';
+    d.style.left = Math.random()*100 + 'vw';
+    d.style.top = '-20px';
+    d.style.background = colors[Math.floor(Math.random()*colors.length)];
+    d.style.animationDuration = (1.6 + Math.random()*1.4) + 's';
+    d.style.animationDelay = (Math.random()*0.5) + 's';
+    d.style.transform = `rotate(${Math.random()*360}deg)`;
+    document.body.appendChild(d);
+    setTimeout(()=>d.remove(), 3800);
+  }
+}
+function miniConfetti(){
+  const colors = ['#30D158','#6D5BFF','#FFFFFF'];
+  for(let i=0;i<22;i++){
+    const d = document.createElement('div');
+    d.className = 'confetti-piece';
+    d.style.left = (window.innerWidth/2 - 40 + Math.random()*80) + 'px';
+    d.style.top = (window.innerHeight/2) + 'px';
+    d.style.background = colors[Math.floor(Math.random()*colors.length)];
+    d.style.animationDuration = (1 + Math.random()*0.8) + 's';
+    document.body.appendChild(d);
+    setTimeout(()=>d.remove(), 2200);
+  }
+}
+
+function handleCreate(e){
+  e.preventDefault();
+  if (!requireAuth('পিটিশন তৈরি')) return;
+  const title = document.getElementById('cTitle').value.trim();
+  const cat = document.getElementById('cCat').value;
+  const loc = document.getElementById('cLoc').value.trim() || 'Bangladesh';
+  const goal = parseInt(document.getElementById('cGoal').value) || 5000;
+  const author = document.getElementById('cAuthor').value.trim();
+  const imgUrl = document.getElementById('cImg').value.trim();
+  const desc = document.getElementById('cDesc').value.trim();
+  let finalImage = pendingImageData || imgUrl || 'https://images.unsplash.com/photo-1556761175-b413da4baf72?q=80&w=1200';
+  const newPet = {
+    id:'p'+Date.now(), title, category:cat, location:loc, goal,
+    signatures:1, author,
+    date: new Date().toISOString().slice(0,10),
+    image: finalImage, desc, won:false,
+    signers:[{name:author, time:'এইমাত্র'}],
+    updates:[{date:new Date().toISOString().slice(0,10), title:'পিটিশন চালু হয়েছে', text:'প্রথম স্বাক্ষর সংগ্রহ হয়েছে।'}]
+  };
+  petitions.unshift(newPet);
+  if(!Store.set('dabi_petitions_v2', petitions)){
+    newPet.image = imgUrl || 'https://images.unsplash.com/photo-1556761175-b413da4baf72?q=80&w=1200';
+    if(!Store.set('dabi_petitions_v2', petitions)){
+      toast('Storage full! পুরনো data clear করুন।','error',4500);
+      petitions.shift();
+      return;
+    }
+    toast('ছবিটি সংরক্ষণ করা যায়নি, URL ব্যবহার করা হয়েছে।','error',4000);
+  }
+  Store.set('dabi_mine_v3', [newPet.id, ...getMine()]);
+  syncToBackend('createPetition', newPet);
+  const prof = getProfile();
+  if(!prof.name){ prof.name = author; Store.set('dabi_profile_v3', prof); updateHeaderProfile(); }
+  pendingImageData = null;
+  document.getElementById('uploadPreview').classList.remove('has-img');
+  e.target.reset();
+  toast('✓ Petition প্রকাশিত হয়েছে!','success');
+  confetti();
+  allowLeaveCreate = true;
+  replyingTo = null;
+  expandedThreads = {};
+  router('detail', newPet.id);
+  setTimeout(()=>{ allowLeaveCreate = false; }, 250);
+}
+
+function setProfileTab(tab, btn){
+  profileTab = tab;
+  document.querySelectorAll('#profileTabs .tab').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  renderProfileList();
+}
+function renderProfile(){
+  const prof = getProfile();
+  let name = prof.name || 'Guest User';
+  if (currentUser) {
+    name = currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : name);
+  }
+  const initials = (name || 'Guest').trim().charAt(0).toUpperCase() || '?';
+  document.getElementById('profileAvatar').textContent = initials;
+  document.getElementById('profileName').innerHTML = wrapMixedText(name);
+  document.getElementById('profileEmail').innerHTML = wrapMixedText(
+    (currentUser && currentUser.email) || prof.email || 'আপনার নাম সেট করুন →'
+  );
+  document.getElementById('pStatCreated').textContent = getMine().length;
+  document.getElementById('pStatSigned').textContent = getSigned().length;
+  document.getElementById('pStatSaved').textContent = getSaved().length;
+
+  const authBtn = document.getElementById('authActionBtn');
+  if (authBtn) authBtn.textContent = currentUser ? 'Log out' : 'Login / Sign up';
+
+  renderProfileList();
+  setTimeout(processDataAuto, 40);
+}
+function renderProfileList(){
+  const box = document.getElementById('profileList');
+  let ids = [];
+  if(profileTab==='created') ids = getMine();
+  else if(profileTab==='signed') ids = getSigned();
+  else ids = getSaved();
+  const list = ids.map(id=>petitions.find(p=>p.id===id)).filter(Boolean);
+  if(!list.length){
+    box.innerHTML = `<div class="empty-state" style="padding:48px 20px">
+      <div class="big">📭</div>
+      <h3 class="auto-mixed">এখানে কিছু নেই</h3>
+      <p class="auto-mixed">${profileTab==='created'?'এখনো কোনো petition তৈরি করেননি।':profileTab==='signed'?'এখনো কোনো petition এ স্বাক্ষর করেননি।':'কোনো petition save করা হয়নি।'}</p>
+    </div>`;
+    return;
+  }
+  box.innerHTML = list.map(p=>`
+    <div class="mini-row" onclick="router('detail','${p.id}')">
+      <img class="mini-thumb" src="${p.image}" alt="">
+      <div class="mini-body">
+        <div class="mini-title auto-mixed">${wrapMixedText(p.title)}</div>
+        <div class="mini-sub auto-mixed">${wrapMixedText(p.signatures.toLocaleString('bn-BD')+' signatures • '+p.category+' • '+p.date)}</div>
+      </div>
+      ${p.won ? '<span class="badge success auto-mixed">WON</span>' : ''}
+    </div>`).join('');
+  setTimeout(processDataAuto, 40);
+}
+function editProfile(){
+  const prof = getProfile();
+  openModal(`
+    <h3 class="auto-mixed">Edit profile</h3>
+    <p class="auto-mixed">আপনার নাম ও ইমেইল সংরক্ষণ করুন।</p>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <input class="input auto-mixed" id="epName" placeholder="Your name" value="${(prof.name||'').replace(/"/g,'&quot;')}">
+      <input class="input" id="epEmail" type="email" placeholder="Email" value="${(prof.email||'').replace(/"/g,'&quot;')}">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost auto-mixed" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary auto-mixed" onclick="saveProfile()">Save</button>
+    </div>
+  `);
+}
+function saveProfile(){
+  const name = document.getElementById('epName').value.trim();
+  const email = document.getElementById('epEmail').value.trim();
+  Store.set('dabi_profile_v3', {name, email});
+  syncToBackend('saveProfile', {name, email});
+  closeModal(); renderProfile(); updateHeaderProfile();
+  toast('✓ Profile সংরক্ষিত','success');
+}
+function exportData(){
+  const data = {
+    exported: new Date().toISOString(),
+    profile: getProfile(),
+    petitions: petitions.filter(p=>getMine().includes(p.id)),
+    signed: getSigned(), saved: getSaved(), comments: getComments()
+  };
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dabi-data-' + Date.now() + '.json';
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('✓ Data exported','success');
+}
+function confirmReset(){
+  openModal(`
+    <h3 class="auto-mixed">Reset all data?</h3>
+    <p class="auto-mixed">আপনার সব locally saved petition, signature, bookmark ও comment মুছে যাবে।</p>
+    <div class="modal-actions">
+      <button class="btn-ghost auto-mixed" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary auto-mixed" onclick="doReset()" style="background:var(--danger);color:#fff">Reset</button>
+    </div>
+  `);
+}
+function doReset(){
+  ['dabi_petitions_v2','dabi_signed_v2','dabi_saved_v3','dabi_mine_v3','dabi_profile_v3','dabi_comments_v5',
+   'dabi_comment_votes_v1','dabi_comment_myvotes_v1']
+    .forEach(k=>Store.del(k));
+  petitions = DEFAULT_PETITIONS.slice();
+  syncToBackend('reset');
+  closeModal(); updateHeaderProfile();
+  toast('✓ সব data reset হয়েছে');
+  router('home');
+}
+
+function renderVictories(){
+  const won = petitions.filter(p=>p.won || p.signatures >= p.goal);
+  const grid = document.getElementById('victoryGrid');
+  if(!won.length){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="big">🏆</div>
+      <h3 class="auto-mixed">এখনো কোনো victory নেই</h3>
+      <p class="auto-mixed">আপনার petition লক্ষ্য পূরণ করলে এখানে দেখা যাবে।</p>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = won.map(cardHTML).join('');
+  setTimeout(processDataAuto, 40);
+}
+
+const toTopBtn = document.getElementById('toTop');
+function onScroll(){ toTopBtn.classList.toggle('show', window.scrollY > 600); }
+window.addEventListener('scroll', onScroll, {passive:true});
+
+let gPressed = false, gTimer = null;
+document.addEventListener('keydown', (e)=>{
+  const tag = (e.target.tagName || '').toLowerCase();
+  const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
+  if(e.key === 'Escape'){
+    if(document.getElementById('lightbox').classList.contains('open')) { closeLightbox(); return; }
+    if(document.getElementById('modalBackdrop').classList.contains('open')) { closeModal(); return; }
+    if(replyingTo) { cancelReply(); return; }
+    closeMenuIfOpen();
+    closeAllMenus();
+    return;
+  }
+  if(typing) return;
+  if(e.key === '/'){
+    e.preventDefault();
+    if(!document.getElementById('home-page').classList.contains('active')) router('home');
+    setTimeout(()=>document.getElementById('searchInput').focus(), 60);
+    return;
+  }
+  if(e.key.toLowerCase() === 't'){
+    const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    applyTheme(cur);
+    toast(cur==='light' ? '☀️ Light mode' : '🌙 Dark mode');
+    return;
+  }
+  if(e.key.toLowerCase() === 'g'){
+    gPressed = true;
+    clearTimeout(gTimer);
+    gTimer = setTimeout(()=> gPressed = false, 900);
+    return;
+  }
+  if(gPressed){
+    const k = e.key.toLowerCase();
+    if(k==='h') router('home');
+    else if(k==='c') goCreate();
+    else if(k==='p') router('profile');
+    else if(k==='v') router('victories');
+    else if(k==='a') router('about');
+    gPressed = false;
+  }
+});
+
+window.addEventListener('online', ()=> toast('✓ অনলাইনে ফিরেছেন'));
+window.addEventListener('offline', ()=> toast('আপনি অফলাইনে আছেন','error'));
+
+(function(){
+  const strip = document.getElementById('filters');
+  if(!strip) return;
+  let down = false, startX = 0, startScroll = 0, moved = false;
+  strip.addEventListener('mousedown', e=>{
+    down = true; moved = false;
+    startX = e.pageX; startScroll = strip.scrollLeft;
+    strip.style.cursor = 'grabbing';
+  });
+  window.addEventListener('mouseup', ()=>{ down = false; strip.style.cursor = ''; });
+  strip.addEventListener('mouseleave', ()=>{ down = false; strip.style.cursor = ''; });
+  strip.addEventListener('mousemove', e=>{
+    if(!down) return;
+    const dx = e.pageX - startX;
+    if(Math.abs(dx) > 4) moved = true;
+    strip.scrollLeft = startScroll - dx;
+    if(moved) e.preventDefault();
+  });
+  strip.addEventListener('click', e=>{
+    if(moved){ e.stopPropagation(); e.preventDefault(); moved = false; }
+  }, true);
+  strip.addEventListener('wheel', e=>{
+    if(Math.abs(e.deltaY) > Math.abs(e.deltaX)){
+      strip.scrollLeft += e.deltaY;
+      e.preventDefault();
+    }
+  }, {passive:false});
+})();
+
+(async function bootstrapBackend(){
+  try{
+    await Backend.init();
+    const remote = await Backend.fetchPetitions();
+    if(Array.isArray(remote) && remote.length){
+      petitions = remote;
+      if(document.getElementById('home-page').classList.contains('active')) renderHome(true);
+    }
+  }catch(e){ console.warn('[DABI] Backend skipped.', e); }
+})();
+
+(function init(){
+  updateHeaderProfile();
+  const prof = getProfile();
+  setTimeout(()=>{
+    const sn = document.getElementById('sName');
+    const se = document.getElementById('sEmail');
+    const cn = document.getElementById('cName');
+    const ca = document.getElementById('cAuthor');
+    if(sn && prof.name) sn.value = prof.name;
+    if(se && prof.email) se.value = prof.email;
+    if(cn && prof.name) cn.value = prof.name;
+    if(ca && prof.name) ca.value = prof.name;
+  }, 120);
+  const {page, id} = parseHash();
+  router(page, id, false);
+  renderHome(true);
+  processDataAuto();
+  onScroll();
+  initAuthListener();
+  console.log('%cDABI v4.6','font-weight:800;font-size:16px;color:#6D5BFF','— Floating Pill Header + Print fixes.');
+})();
+
+</script>
+
+</body>
+</html>
